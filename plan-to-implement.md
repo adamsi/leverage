@@ -1,5 +1,32 @@
 # Plan — Leverage MVP: AI Business Profit Intelligence Platform
 
+## Approved changes (user review, 2026-12-05)
+
+Status: **plan approved.** DB_URL is Postgres. These additions are part of the MVP:
+
+### A1. Brand and visual direction
+- Use the supplied logo (`public/brand/leverage-logo-source.webp`). Cut a clean version from it: transparent PNG/SVG mark (the blue→violet arrow) plus wordmark; favicon and app icon from the mark. Brand colours come from the logo: blue `#0A84FF`-ish → indigo/violet gradient, ink navy `#0B1530`-ish for text. Sample the exact values from the image.
+- UI: **intuitive, simple, big type, beautiful and distinctive.** Large KPI numerals (tabular), generous spacing, few elements per screen, one clear primary action per page, plain-language labels. Not a generic admin template: a distinctive display font for headings plus a clean sans for body, subtle gradient accents taken from the logo, soft depth.
+
+### A2. Landing page (public, `/`)
+- A "wow" marketing landing page: hero with animated gradient or mesh and the logo mark, headline about hidden profit, an animated live-looking product preview (KPI counters ticking up, a profit-bridge chart drawing in), a "how it works" section (Connect → Analyze → Act → Verify), a section on why disconnected systems hide losses, the three example opportunity cards, a trust section ("AI never invents numbers"), and a CTA to sign up. Scroll-triggered reveals, respecting `prefers-reduced-motion`.
+- Inspiration for effects, fonts and CSS may be taken from Rulebell's frontend (`Mador-Dev/rulebell`, `frontend/`; attach it with `add_repo` to read it). Take inspiration only; don't copy its brand.
+
+### A3. Bootstrap questionnaire (onboarding)
+- After first sign-in, a short step-by-step questionnaire (one question per screen, big tappable preset chips, **always a free-text option too**, progress bar, back/skip):
+  business name; industry (presets map to profiles + "Other: describe"); business model (online / physical store / services / B2B / mixed); monthly revenue band; sales and marketing channels used (multi-select); systems they use today (multi-select: Shopify, Square, QuickBooks, Xero, Google Ads, Meta, spreadsheets, …); biggest concern (presets + free text); currency.
+- Answers are stored on the org (`onboarding_answers` jsonb). Deterministic mapping from presets → industry profile and settings. Free text may be mapped by AI to an **existing profile id plus labels only** (structured output, validated, never numbers), falling back to the closest preset.
+- The final step chooses how to start: "Explore with demo data (simulated)", "Upload files" or "Connect Gmail". Demo data is still clearly labelled.
+
+### A4. Data sources: file upload and Gmail (real, not simulated)
+- **File upload:** CSV and XLSX for each of the four categories, with a downloadable template per category, a column-mapping step when headers differ, zod validation with row-level errors shown, and a preview before import. Parsed rows go to the same normalized fact tables with `source_id` of an `upload` data source (`is_simulated=false`). The original file is not stored (parse in the request; keeps the free tier simple). An import is idempotent per file hash.
+- **Gmail:** connect via Google OAuth with the read-only Gmail scope. Preferred route: Clerk's Google connection with the extra `gmail.readonly` scope and `clerkClient.users.getUserOauthAccessToken`, so no extra secrets are needed if it is configured in Clerk. Search for emails with CSV/XLSX attachments (invoices, receipts, reports, exports) → user picks messages → attachments go through the **same file-import pipeline** (category, mapping, preview). No free-form AI number extraction from email bodies in the MVP (keeps "AI never invents numbers" airtight). If the Google/Clerk config is missing, the Gmail card shows "Setup required" and the steps are listed in the manual-steps checklist.
+- Data Sources page lists each source with type (Simulated / File upload / Gmail), last import, row counts and errors. Analysis uses all non-simulated sources when present. **Simulated and real data are never mixed in one analysis.** If any real source exists, the user chooses which to analyze, and the banner reflects it.
+
+### A5. Delivery
+- Keep the MVP simple and not over-engineered. Cut anything in the plan above that does not serve the requirements.
+- Finish with: everything verified working, screenshots of the main pages (landing, onboarding, dashboard, opportunities, opportunity detail, data sources, results, settings, mobile dashboard) committed under `docs/screenshots/`.
+
 ## Goals
 
 1. A working, deployable MVP (on the Vercel free plan) that shows an SMB owner, at an executive level, **where money is leaking and how much they could recover each month**. Every dollar figure must trace back to a calculation on their data.
