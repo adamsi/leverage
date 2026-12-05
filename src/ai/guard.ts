@@ -7,7 +7,11 @@ import type { Finding, Narrative, Quantity } from "@/domain/types";
 export function allowedNumbers(facts: Finding["facts"]): number[] {
   const out: number[] = [];
   for (const f of Object.values(facts)) {
-    if (typeof f === "string") continue;
+    if (typeof f === "string") {
+      // Text facts (e.g. "small orders (under $35)") are shown to the AI as-is, so their numbers are allowed too.
+      for (const n of f.match(/\d[\d,]*(?:\.\d+)?/g) ?? []) out.push(Number(n.replace(/,/g, "")));
+      continue;
+    }
     const q = f as Quantity;
     const v = Math.abs(q.value);
     if (q.unit === "money") {

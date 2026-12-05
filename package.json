@@ -5,8 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "tsx scripts/db-apply.mts && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:services": "vitest run --project services",
+    "db:apply": "tsx scripts/db-apply.mts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.0",
@@ -22,6 +29,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@clerk/backend": "^3.36.0",
     "@clerk/testing": "^2.3.13",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/turbopack": "4.3.3",

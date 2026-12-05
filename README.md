@@ -1,0 +1,84 @@
+# Leverage
+
+Leverage shows a small or medium-sized business **where money is leaking and how much it could recover each month**. It reads your sales, marketing, inventory and finance numbers, runs plain, checkable calculations across them, and turns what it finds into opportunities you can accept, put in place and track against real results.
+
+- Every dollar figure comes from a calculation on your data. You can open any opportunity and check each step by hand.
+- AI only writes the explanation. Each number in the AI's text is checked against the calculations; if one doesn't match, a standard explanation is used instead.
+- Demo data is always labelled **Simulated** and is never mixed with your own files.
+- Estimates and verified results are kept apart everywhere.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+More screenshots are in [`docs/screenshots/`](docs/screenshots).
+
+## What's inside
+
+| Page | What it does |
+|---|---|
+| `/` | Landing page |
+| `/onboarding` | Short questionnaire (presets + free text) that sets up the business profile and how to start: demo data, file upload or Gmail |
+| `/dashboard` | Revenue, operating profit, margin, money you could recover, profit bridge, 12-month trend, top opportunities |
+| `/opportunities` | All opportunities with filters; each opens to the full calculation, assumptions, limitations, confidence, decision and results |
+| `/results` | Estimated vs verified results for what you've implemented |
+| `/data-sources` | Upload CSV/Excel (with column matching and preview), import Gmail attachments, demo data, import history |
+| `/settings` | Business name, industry profile, currency, AI explanations on/off, reset demo data |
+
+Built with Next.js (App Router), TypeScript, Tailwind CSS, Clerk (sign-in), Postgres (raw SQL with the `postgres` package) and OpenAI (optional).
+
+## Run it locally
+
+You need Node 22 and a Postgres database (local or hosted).
+
+```bash
+npm install
+cp .env.example .env.local      # then fill in the values
+npm run db:apply                # creates the tables (safe to run again)
+npm run dev                     # http://localhost:3000
+```
+
+### Environment variables
+
+| Name | Required | What it is |
+|---|---|---|
+| `DB_URL` | yes | Postgres connection string. On Supabase use the pooled URL (port 6543). |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | yes | Clerk publishable key |
+| `CLERK_SECRET_KEY` | yes | Clerk secret key |
+| `OPENAI_API_KEY` | no | Turns on AI-written explanations. Without it, standard explanations are used. |
+| `OPENAI_MODEL` | no | Defaults to `gpt-5.4-mini` |
+| `NEXT_PUBLIC_GMAIL_ENABLED` | no | Set to `1` once Google OAuth with the Gmail read-only scope is set up in Clerk (see below). Otherwise the Gmail card shows "Setup required". |
+
+### Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test                 # unit tests + service tests (service tests need a Postgres; set TEST_DB_URL, default postgresql://postgres@127.0.0.1:5432/leverage_test)
+npm run build
+npm run e2e              # Playwright, after `npm run build`; uses real Clerk dev keys and creates/deletes a test user
+```
+
+## Deploy to Vercel (free Hobby plan)
+
+1. Import the GitHub repository in Vercel (Framework: Next.js; no other settings needed).
+2. Add the environment variables above for Production (and Preview if you use it).
+3. Deploy. The build runs `vercel-build`, which applies `db/schema.sql` to `DB_URL` and then builds the app. The schema only creates what's missing, so every deploy is safe.
+4. Check `https://<your-app>/api/health` returns `{"ok":true,"db":"ok"}`.
+
+Everything fits the Hobby plan: there are no background jobs or queues. An analysis runs inside the request in well under a second (AI explanations run in parallel with a 15-second limit and fall back to standard text).
+
+Note: Vercel's Hobby plan is for personal, non-commercial use. A paid launch needs the Pro plan.
+
+### Clerk (production)
+
+1. In the Clerk dashboard, create a **production instance**, add your domain, and copy the production keys into Vercel.
+2. Keep **Email + password** (and optionally Google) enabled under *User & authentication*.
+3. Paths: sign-in `/sign-in`, sign-up `/sign-up`, after sign-up `/onboarding`, after sign-in `/dashboard` (the app also sets these itself).
+
+### Gmail attachments (optional)
+
+1. In Google Cloud Console, create an OAuth client (Web application). Add the Clerk redirect URI shown in Clerk → *SSO connections → Google → Use custom credentials*.
+2. Enable the **Gmail API** for the project and add the scope `https://www.googleapis.com/auth/gmail.readonly` to the OAuth consent screen (Google requires app verification for this scope before public use; test users work immediately).
+3. In Clerk → *SSO connections → Google*: turn on custom credentials, paste the client ID and secret, and add the `gmail.readonly` scope.
+4. Set `NEXT_PUBLIC_GMAIL_ENABLED=1` in Vercel and redeploy.
+
+Users then click **Connect Gmail (read-only)** on the Data sources page, pick an email with a CSV/Excel attachment, and import it through the same column-matching and preview steps as a file upload.

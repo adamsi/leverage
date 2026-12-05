@@ -51,11 +51,12 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
   const B = winners[0];
 
   const spendCut = round(L.spend * p.ad.reallocationShare);
-  const lossPerDollar = -L.afterAds / L.spend;
-  const gainFromCut = round(spendCut * lossPerDollar);
+  // Per-$1 figures are shown in cents, so the maths uses the same rounded values the user sees.
+  const lossPerDollar = round((-L.afterAds / L.spend) * 100);
+  const gainFromCut = round((spendCut * lossPerDollar) / 100);
   const moved = B ? Math.min(spendCut, round(B.spend * p.ad.maxScaleUp)) : 0;
-  const returnPerDollarB = B ? B.beforeAds / B.spend : 0;
-  const gainFromMove = (e: number) => round(moved * Math.max(0, e * returnPerDollarB - 1));
+  const returnPerDollarB = B ? round((B.beforeAds / B.spend) * 100) : 0;
+  const gainFromMove = (e: number) => round(moved * Math.max(0, (e * returnPerDollarB) / 100 - 1));
   const impact = {
     monthly: gainFromCut + gainFromMove(p.ad.efficiency.base),
     low: gainFromCut + gainFromMove(p.ad.efficiency.low),
@@ -93,12 +94,12 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
         label: "Money lost per $1 of ad spend",
         formula: "−(profit after all costs) ÷ ad spend",
         inputs: [q("Profit after all costs", L.afterAds, "money"), q("Ad spend", L.spend, "money")],
-        result: q("Loss per $1 spent", lossPerDollar, "ratio"),
+        result: q("Loss per $1 spent", lossPerDollar, "money"),
       },
       {
         label: "Loss removed by cutting part of the budget",
         formula: "ad spend × share cut × loss per $1",
-        inputs: [q("Ad spend", L.spend, "money"), q("Share of budget cut", p.ad.reallocationShare, "percent"), q("Loss per $1 spent", lossPerDollar, "ratio")],
+        inputs: [q("Ad spend", L.spend, "money"), q("Share of budget cut", p.ad.reallocationShare, "percent"), q("Loss per $1 spent", lossPerDollar, "money")],
         result: q("Loss removed", gainFromCut, "money"),
       },
       ...(B
@@ -109,7 +110,7 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
               inputs: [
                 q(`Budget moved (capped at ${B.channel}'s current spend)`, moved, "money"),
                 q("Efficiency on new spend (diminishing returns)", p.ad.efficiency.base, "percent"),
-                q(`${B.channel} profit before ads per $1`, returnPerDollarB, "ratio"),
+                q(`${B.channel} profit before ads per $1`, returnPerDollarB, "money"),
               ],
               result: q("Extra profit", gainFromMove(p.ad.efficiency.base), "money"),
             },

@@ -28,7 +28,7 @@ export function templateNarrative(f: Finding, currency: string): Narrative {
         title: `Make ${s("segment")} pay their way`,
         problem: `${cap(s("segment"))} earn a ${v("small_margin")} margin versus ${v("regular_margin")} on everything else. Each one leaves ${v("profit_per_small")} after costs.`,
         rootCause: "Shipping, handling and payment fees cost about the same for a small order as a large one, so they eat most of a small order's profit.",
-        recommendedAction: `Add a ${s("fee_name")} of ${v("fee")}, or a minimum order value, and test it on part of your traffic first.`,
+        recommendedAction: `Add a ${s("proposed_fee_name")} of ${v("proposed_fee")}, or a minimum order value, and test it on part of your traffic first.`,
       };
   }
 }

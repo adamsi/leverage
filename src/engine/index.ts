@@ -14,8 +14,8 @@ const ANALYZERS: Record<AnalyzerId, (d: Datasets, p: IndustryProfile) => Analyze
 
 export const ANALYZER_LABELS: Record<AnalyzerId, string> = {
   ad_spend: "Ad budget",
-  inventory: "Inventory & purchasing",
-  ops_cost: "Operations & customer cost",
+  inventory: "Inventory",
+  ops_cost: "Operating costs",
 };
 
 /** Pure and deterministic: the same datasets and profile always give the same result. */

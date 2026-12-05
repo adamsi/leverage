@@ -4,6 +4,7 @@ import { CATEGORIES, type Category } from "@/domain/types";
 import { FIELDS, ImportError, parseFile, suggestMapping, validateRows, type Mapping, type RowError } from "@/integrations/file-import";
 import { requireContext } from "../auth";
 import { importTable } from "../services/sources";
+import { runAnalysis } from "../services/analysis";
 import { fetchAttachment, gmailConfigured, googleToken, listAttachments, type GmailAttachment } from "../services/gmail";
 import { fail, ok, type ActionResult } from "./result";
 
@@ -65,6 +66,7 @@ export async function commitImport(fd: FormData): Promise<ActionResult<{ records
     const table = await parseFile(input.name, input.bytes);
     const mapping: Mapping = JSON.parse(String(fd.get("mapping") ?? "{}"));
     const res = await importTable(org, input.kind, input.category, { name: input.name, bytes: input.bytes }, table, mapping);
+    if (res.ok && !res.duplicate && org.dataMode === "real") await runAnalysis(org);
     revalidatePath("/", "layout");
     return res.ok ? ok({ records: res.records, duplicate: res.duplicate }) : fail(res.code, res.message);
   } catch (err) {
