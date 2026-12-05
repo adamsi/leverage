@@ -1,0 +1,143 @@
+import "server-only";
+import type { Category, DataMode, Datasets } from "@/domain/types";
+import { db } from "../db";
+
+export type SourceKind = "simulated" | "upload" | "gmail";
+
+export interface SourceRow {
+  id: string;
+  kind: SourceKind;
+  category: Category;
+  isSimulated: boolean;
+  status: string;
+  lastSyncedAt: Date | null;
+  lastError: string | null;
+  rows: number;
+  months: number;
+}
+
+export interface SyncRunRow {
+  id: string;
+  sourceId: string;
+  status: "running" | "succeeded" | "failed";
+  startedAt: Date;
+  records: number;
+  fileName: string | null;
+  error: string | null;
+}
+
+const TABLE: Record<Category, string> = {
+  sales: "sales_facts",
+  marketing: "marketing_facts",
+  inventory: "inventory_facts",
+  finance: "finance_facts",
+};
+
+export async function ensureSource(orgId: string, kind: SourceKind, category: Category): Promise<string> {
+  const [row] = await db()<{ id: string }[]>`
+    insert into data_sources (org_id, kind, category, is_simulated) values (${orgId}, ${kind}, ${category}, ${kind === "simulated"})
+    on conflict (org_id, kind, category) do update set kind = excluded.kind
+    returning id`;
+  return row.id;
+}
+
+export async function listSources(orgId: string): Promise<SourceRow[]> {
+  const sql = db();
+  const sources = await sql<Omit<SourceRow, "rows" | "months">[]>`
+    select id, kind, category, is_simulated, status, last_synced_at, last_error
+    from data_sources where org_id = ${orgId} order by is_simulated desc, kind, category`;
+  return Promise.all(
+    sources.map(async (s) => {
+      const [c] = await sql<{ rows: number; months: number }[]>`
+        select count(*)::int as rows, count(distinct month)::int as months
+        from ${sql(TABLE[s.category])} where org_id = ${orgId} and source_id = ${s.id}`;
+      return { ...s, rows: c.rows, months: c.months };
+    }),
+  );
+}
+
+export async function recentRuns(orgId: string, limit = 12): Promise<SyncRunRow[]> {
+  return db()<SyncRunRow[]>`
+    select id, source_id, status, started_at, records, file_name, error from sync_runs
+    where org_id = ${orgId} order by started_at desc limit ${limit}`;
+}
+
+export async function startRun(orgId: string, sourceId: string, file?: { name: string; hash: string }): Promise<string> {
+  const sql = db();
+  await sql`update data_sources set status = 'syncing' where id = ${sourceId} and org_id = ${orgId}`;
+  const [r] = await sql<{ id: string }[]>`
+    insert into sync_runs (org_id, source_id, status, file_name, file_hash)
+    values (${orgId}, ${sourceId}, 'running', ${file?.name ?? null}, ${file?.hash ?? null}) returning id`;
+  return r.id;
+}
+
+export async function finishRun(orgId: string, runId: string, sourceId: string, result: { records: number } | { error: string }) {
+  const sql = db();
+  const error = "error" in result ? result.error : null;
+  await sql`
+    update sync_runs set status = ${error ? "failed" : "succeeded"}, finished_at = now(),
+      records = ${"records" in result ? result.records : 0}, error = ${error}
+    where id = ${runId} and org_id = ${orgId}`;
+  await sql`
+    update data_sources set status = ${error ? "failed" : "ok"}, last_error = ${error},
+      last_synced_at = case when ${error === null} then now() else last_synced_at end
+    where id = ${sourceId} and org_id = ${orgId}`;
+}
+
+export async function fileAlreadyImported(orgId: string, sourceId: string, hash: string): Promise<boolean> {
+  const [r] = await db()`
+    select 1 from sync_runs where org_id = ${orgId} and source_id = ${sourceId} and file_hash = ${hash} and status = 'succeeded' limit 1`;
+  return Boolean(r);
+}
+
+/**
+ * Replace a source's rows for the months present in `records` (all months when `allMonths`).
+ * Re-importing an updated export therefore replaces, never duplicates.
+ */
+export async function replaceFacts(
+  orgId: string,
+  sourceId: string,
+  category: Category,
+  records: Record<string, unknown>[],
+  opts: { allMonths?: boolean } = {},
+): Promise<number> {
+  const table = TABLE[category];
+  const months = [...new Set(records.map((r) => `${r.month}-01`))];
+  await db().begin(async (tx) => {
+    if (opts.allMonths) await tx`delete from ${tx(table)} where org_id = ${orgId} and source_id = ${sourceId}`;
+    else if (months.length)
+      await tx`delete from ${tx(table)} where org_id = ${orgId} and source_id = ${sourceId} and month = any(${months}::date[])`;
+    const rows = records.map((r) => ({ ...r, month: `${r.month}-01`, orgId, sourceId }));
+    for (let i = 0; i < rows.length; i += 1000) await tx`insert into ${tx(table)} ${tx(rows.slice(i, i + 1000) as never[])}`;
+  });
+  return records.length;
+}
+
+export async function deleteSource(orgId: string, sourceId: string) {
+  await db()`delete from data_sources where id = ${sourceId} and org_id = ${orgId}`;
+}
+
+export async function hasRealData(orgId: string): Promise<boolean> {
+  const [r] = await db()`select 1 from data_sources where org_id = ${orgId} and not is_simulated limit 1`;
+  return Boolean(r);
+}
+
+/** Load facts for one data mode only: simulated and real data are never mixed. */
+export async function loadDatasets(orgId: string, mode: DataMode): Promise<Datasets> {
+  const sql = db();
+  const sim = mode === "simulated";
+  const src = sql`select id from data_sources where org_id = ${orgId} and is_simulated = ${sim}`;
+  const [sales, marketing, inventory, finance] = await Promise.all([
+    sql`select to_char(month, 'YYYY-MM') as month, channel, product_category, order_size, orders, gross_revenue, discounts,
+          returns_amount, returned_orders, cogs, shipping_cost, shipping_charged, new_customers
+        from sales_facts where org_id = ${orgId} and source_id in (${src})`,
+    sql`select to_char(month, 'YYYY-MM') as month, channel, spend, clicks, attributed_orders, attributed_revenue, new_customers
+        from marketing_facts where org_id = ${orgId} and source_id in (${src})`,
+    sql`select to_char(month, 'YYYY-MM') as month, sku, category, on_hand_units, unit_cost, unit_price, units_sold,
+          stockout_days, purchased_units, lead_time_days
+        from inventory_facts where org_id = ${orgId} and source_id in (${src})`,
+    sql`select to_char(month, 'YYYY-MM') as month, category, amount, behavior
+        from finance_facts where org_id = ${orgId} and source_id in (${src})`,
+  ]);
+  return { sales, marketing, inventory, finance } as unknown as Datasets;
+}

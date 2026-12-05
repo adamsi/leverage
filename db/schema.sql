@@ -1,0 +1,189 @@
+-- Leverage schema. Create-only and idempotent: safe to run on every deploy.
+-- All money is stored as integer cents (bigint) in the organization's currency.
+
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  clerk_user_id text NOT NULL UNIQUE,
+  email text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS organizations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  industry_profile text NOT NULL,
+  currency text NOT NULL DEFAULT 'USD',
+  onboarding_answers jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ai_enabled boolean NOT NULL DEFAULT true,
+  data_mode text NOT NULL DEFAULT 'simulated' CHECK (data_mode IN ('simulated', 'real')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS org_members (
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'owner',
+  PRIMARY KEY (org_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS org_members_user_idx ON org_members(user_id);
+
+-- One source per (org, kind, category). kind: simulated | upload | gmail.
+CREATE TABLE IF NOT EXISTS data_sources (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('simulated', 'upload', 'gmail')),
+  category text NOT NULL CHECK (category IN ('sales', 'marketing', 'inventory', 'finance')),
+  is_simulated boolean NOT NULL,
+  status text NOT NULL DEFAULT 'idle',
+  last_synced_at timestamptz,
+  last_error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (org_id, kind, category)
+);
+
+-- Every sync or file import ends as succeeded or failed with a reason.
+CREATE TABLE IF NOT EXISTS sync_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  source_id uuid NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  status text NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+  started_at timestamptz NOT NULL DEFAULT now(),
+  finished_at timestamptz,
+  records integer NOT NULL DEFAULT 0,
+  file_name text,
+  file_hash text,
+  error text
+);
+CREATE INDEX IF NOT EXISTS sync_runs_source_idx ON sync_runs(source_id, started_at DESC);
+
+CREATE TABLE IF NOT EXISTS sales_facts (
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  source_id uuid NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  month date NOT NULL,
+  channel text NOT NULL,
+  product_category text NOT NULL,
+  order_size text NOT NULL CHECK (order_size IN ('small', 'regular')),
+  orders integer NOT NULL,
+  gross_revenue bigint NOT NULL,
+  discounts bigint NOT NULL,
+  returns_amount bigint NOT NULL,
+  returned_orders integer NOT NULL,
+  cogs bigint NOT NULL,
+  shipping_cost bigint NOT NULL,
+  shipping_charged bigint NOT NULL,
+  new_customers integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sales_facts_org_idx ON sales_facts(org_id, source_id, month);
+
+CREATE TABLE IF NOT EXISTS marketing_facts (
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  source_id uuid NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  month date NOT NULL,
+  channel text NOT NULL,
+  spend bigint NOT NULL,
+  clicks integer NOT NULL,
+  attributed_orders integer NOT NULL,
+  attributed_revenue bigint NOT NULL,
+  new_customers integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS marketing_facts_org_idx ON marketing_facts(org_id, source_id, month);
+
+CREATE TABLE IF NOT EXISTS inventory_facts (
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  source_id uuid NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  month date NOT NULL,
+  sku text NOT NULL,
+  category text NOT NULL,
+  on_hand_units integer NOT NULL,
+  unit_cost bigint NOT NULL,
+  unit_price bigint NOT NULL,
+  units_sold integer NOT NULL,
+  stockout_days integer NOT NULL,
+  purchased_units integer NOT NULL,
+  lead_time_days integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS inventory_facts_org_idx ON inventory_facts(org_id, source_id, month);
+
+CREATE TABLE IF NOT EXISTS finance_facts (
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  source_id uuid NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+  month date NOT NULL,
+  category text NOT NULL,
+  amount bigint NOT NULL,
+  behavior text NOT NULL CHECK (behavior IN ('fixed', 'variable'))
+);
+CREATE INDEX IF NOT EXISTS finance_facts_org_idx ON finance_facts(org_id, source_id, month);
+
+CREATE TABLE IF NOT EXISTS analysis_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  data_mode text NOT NULL,
+  status text NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+  started_at timestamptz NOT NULL DEFAULT now(),
+  finished_at timestamptz,
+  engine_version text NOT NULL,
+  findings_count integer NOT NULL DEFAULT 0,
+  result jsonb,
+  error text
+);
+CREATE INDEX IF NOT EXISTS analysis_runs_org_idx ON analysis_runs(org_id, started_at DESC);
+
+-- key = data_mode:analyzer:subject, so a re-run updates in place and simulated
+-- and real findings never mix.
+CREATE TABLE IF NOT EXISTS opportunities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  key text NOT NULL,
+  data_mode text NOT NULL,
+  analyzer text NOT NULL,
+  impact_monthly bigint NOT NULL,
+  impact_low bigint NOT NULL,
+  impact_high bigint NOT NULL,
+  currency text NOT NULL,
+  confidence_score integer NOT NULL,
+  confidence_level text NOT NULL,
+  risk_level text NOT NULL,
+  finding jsonb NOT NULL,
+  narrative jsonb NOT NULL,
+  narrative_source text NOT NULL CHECK (narrative_source IN ('ai', 'template')),
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'accepted', 'rejected', 'implemented')),
+  detected boolean NOT NULL DEFAULT true,
+  implemented_on date,
+  last_run_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (org_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS opportunity_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  opportunity_id uuid NOT NULL REFERENCES opportunities(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES users(id),
+  from_status text,
+  to_status text NOT NULL,
+  note text,
+  at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS opportunity_events_opp_idx ON opportunity_events(opportunity_id, at DESC);
+
+-- Verified results: what actually happened, entered by the user per month.
+CREATE TABLE IF NOT EXISTS outcomes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  opportunity_id uuid NOT NULL REFERENCES opportunities(id) ON DELETE CASCADE,
+  month date NOT NULL,
+  actual_impact bigint NOT NULL,
+  note text,
+  recorded_by uuid REFERENCES users(id),
+  at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (opportunity_id, month)
+);
+
+-- AI explanation cache, keyed by a hash of prompt version + model + finding facts.
+CREATE TABLE IF NOT EXISTS narrations (
+  finding_hash text PRIMARY KEY,
+  model text NOT NULL,
+  output jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);

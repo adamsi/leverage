@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Brand colours sampled from public/brand/leverage-logo-source.webp */
+@theme {
+  --color-ink: #0b1530;
+  --color-ink-soft: #3c465e;
+  --color-muted: #646e85;
+  --color-line: #e3e7f1;
+  --color-surface: #f5f7fc;
+  --color-card: #ffffff;
+  --color-brand: #0a6cf4;
+  --color-brand-bright: #0a8cff;
+  --color-brand-deep: #1450e6;
+  --color-violet: #5a2bcb;
+  --color-good: #0e9f6e;
+  --color-bad: #d6453d;
+  --color-warn: #c77700;
+  --color-estimate: #8a93a8;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(11 21 48 / 0.04), 0 8px 24px -12px rgb(11 21 48 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(11 21 48 / 0.05), 0 18px 40px -18px rgb(20 80 230 / 0.35);
+}
+
+html {
+  font-size: 17px;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, var(--color-brand-bright), var(--color-brand-deep) 45%, var(--color-violet));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-brand-gradient {
+  background: linear-gradient(120deg, var(--color-brand-bright), var(--color-brand-deep) 55%, var(--color-violet));
+}
+
+/* Estimated (not verified) figures use a hatched neutral fill; verified use solid brand. */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, rgb(138 147 168 / 0.35) 0 6px, rgb(138 147 168 / 0.12) 6px 12px);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-bright);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
