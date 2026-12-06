@@ -13,8 +13,7 @@ import { generateFromPreset, type Preset } from "./simulated";
  */
 export interface Example {
   id: string;
-  name: string;
-  description: string;
+  name: string; // descriptions are UI text: src/i18n/admin.ts
   profile: ProfileId;
   currency: string;
   seed: number;
@@ -25,7 +24,6 @@ export const EXAMPLES: Example[] = [
   {
     id: "urban-threads",
     name: "Urban Threads",
-    description: "Online fashion shop. Sells through ads, email and a marketplace; holds stock.",
     profile: "retail_ecommerce",
     currency: "USD",
     seed: 101,
@@ -59,7 +57,6 @@ export const EXAMPLES: Example[] = [
   {
     id: "brightside-accounting",
     name: "Brightside Accounting",
-    description: "Accounting firm with 12 people. Sells services, no stock; most clients come by referral.",
     profile: "professional_services",
     currency: "GBP",
     seed: 202,
@@ -92,7 +89,6 @@ export const EXAMPLES: Example[] = [
   {
     id: "green-leaf",
     name: "Green Leaf Home & Garden",
-    description: "Small home and garden shop in Israel. Fewer, larger orders; bulky items that cost a lot to ship.",
     profile: "retail_ecommerce",
     currency: "ILS",
     seed: 303,

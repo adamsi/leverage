@@ -1,6 +1,7 @@
+import { intlLocale, type Locale } from "@/i18n/config";
 import { Card, Chip, cx } from "./ui";
 
-/** Small building blocks for the admin panel (internal tool: English only, left-to-right). */
+/** Small building blocks for the admin panel. */
 
 export function AdminHeader({ title, line, action }: { title: string; line?: string; action?: React.ReactNode }) {
   return (
@@ -20,7 +21,7 @@ export function Stat({ label, value, hint, tone = "neutral" }: { label: string; 
   return (
     <Card className="p-5">
       <p className="text-sm font-medium text-muted">{label}</p>
-      <p className={cx("num mt-2 font-display text-3xl font-semibold leading-none", TONE[tone])}>{value}</p>
+      <p className={cx("num mt-2 font-display text-3xl font-semibold leading-none", TONE[tone])}><bdi>{value}</bdi></p>
       {hint && <p className="mt-2 text-sm text-muted">{hint}</p>}
     </Card>
   );
@@ -55,14 +56,14 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
 }
 
 /** A plain GET form, so a search is a link you can share. */
-export function Search({ q, placeholder }: { q: string; placeholder: string }) {
+export function Search({ q, placeholder, label }: { q: string; placeholder: string; label: string }) {
   return (
     <form className="flex gap-2">
       <input name="q" defaultValue={q} placeholder={placeholder} aria-label={placeholder} className="w-64 max-w-full rounded-full border border-line bg-white px-4 py-2 text-[0.95rem]" />
-      <button className="rounded-full border border-line bg-white px-4 py-2 text-[0.95rem] font-semibold hover:bg-surface">Search</button>
+      <button className="rounded-full border border-line bg-white px-4 py-2 text-[0.95rem] font-semibold hover:bg-surface">{label}</button>
     </form>
   );
 }
 
-const fmt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jerusalem" });
-export const when = (d: Date | null) => (d ? fmt.format(d) : "—");
+export const when = (d: Date | null, locale: Locale) =>
+  d ? new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jerusalem" }).format(d) : "—";

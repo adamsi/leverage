@@ -303,6 +303,13 @@ test("every main page in Hebrew (default language)", async ({ browser }) => {
   await page.goto("/settings");
   await page.locator("h1").first().waitFor();
   await shot("settings");
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { level: 1, name: "מבט כללי" })).toBeVisible();
+  await shot("admin-overview");
+  await page.goto("/admin/examples/green-leaf");
+  await expect(page.getByText("עברה", { exact: true })).toBeVisible();
+  await expect(page.locator("main td").first()).toContainText(/[\u0590-\u05FF]/);
+  await shot("admin-example");
 
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },

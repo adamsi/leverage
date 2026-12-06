@@ -23,7 +23,7 @@ Hard rules: AI never produces numbers (guard rejects any number not in `finding.
 ## Languages (Hebrew default, English toggle)
 
 - Locale comes from the `lang` cookie (default `he`), read by `getI18n()` (`src/i18n/server.ts`) in server code and `useI18n()` (`src/i18n/client.tsx`) in client code. Same URLs for both languages; `<LanguageSwitch />` sets the cookie. Root layout sets `<html lang dir>` and Clerk's Hebrew localization.
-- UI text lives in `src/i18n/{common,app,landing,onboarding}.ts` as `{ en, he }` with `he: typeof en`, so a missing Hebrew string is a type error.
+- UI text lives in `src/i18n/{common,app,landing,onboarding,admin}.ts` as `{ en, he }` with `he: typeof en`, so a missing Hebrew string is a type error.
 - Engine text is language-neutral: analyzers emit `Msg {key, params}`; sentences for both languages are in `src/engine/messages.ts`; render with `renderMsg(msg, locale, currency)`. Stored findings therefore display in either language without re-running.
 - Explanations are generated for both languages on every analysis run and stored as `opportunities.narrative = { he, en }` (each with its `source`). `narrative_source` is "ai" only when both are AI.
 - RTL: use logical Tailwind classes (`ms/me`, `ps/pe`, `start/end`, `text-start/end`); wrap signed numbers in `<bdi>`; charts render `dir="ltr"` internally. Onboarding presets are stored as ids, not labels. Hebrew pre-selects ILS.
@@ -47,7 +47,7 @@ Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false
 
 - Who is an admin: the members of the GitHub project, by email. `src/server/admins.ts` holds the SHA-256 of each email (the repo is public, so no plain emails); the `ADMIN_EMAILS` setting adds more without a code change. Keep the list in step with who has access to the repo.
 - `requireAdmin()` (`auth.ts`) checks the signed-in person's verified Clerk email and answers "not found" to everyone else. Every admin page and the download route call it themselves (a layout alone does not guard navigation). The "Admin panel" link in the account menu uses the stored `users.email` only to decide whether to show the link.
-- `/admin` is an internal tool: English only, left-to-right, read-only. Sections: Overview (counts, analyses per day, missing settings, live commit), Businesses, Users, Activity (analysis runs and imports across all businesses with the stored error), Example businesses.
+- `/admin` is an internal, read-only tool in Hebrew and English like the rest of the app (text in `src/i18n/admin.ts`, including the example businesses' descriptions). Sections: Overview (counts, analyses per day, missing settings, live commit), Businesses, Users, Activity (analysis runs and imports across all businesses with the stored error), Example businesses.
 - Example businesses: three made-up businesses, each different (shop with stock, services firm, small shop in ILS). Each file can be downloaded as CSV or Excel, plus the analysis as JSON. Opening an example runs the check: every file goes through the real import steps and then the real engine.
 - The account menu (`components/account-menu.tsx`) at the foot of the sidebar replaces Clerk's `UserButton`: name, business and role, manage account, admin panel (admins only), sign out.
 

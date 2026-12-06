@@ -1,6 +1,7 @@
 import "server-only";
-import type { DataMode } from "@/domain/types";
+import type { Category, DataMode } from "@/domain/types";
 import { db } from "../db";
+import type { SourceKind } from "./data";
 import type { Role } from "./org";
 
 /**
@@ -114,7 +115,11 @@ export interface AdminActivity {
   status: "running" | "succeeded" | "failed";
   startedAt: Date;
   seconds: number | null;
-  detail: string | null; // findings count or file name
+  findings: number | null; // analysis that succeeded
+  fileName: string | null; // import of a file
+  sourceKind: SourceKind | null;
+  category: Category | null;
+  records: number | null;
   error: string | null;
 }
 
@@ -125,12 +130,12 @@ export async function adminActivity(onlyFailed = false): Promise<AdminActivity[]
     select * from (
       select a.id, 'analysis' as kind, o.name as org_name, a.status, a.started_at,
         extract(epoch from a.finished_at - a.started_at)::float8 as seconds,
-        case when a.status = 'succeeded' then a.findings_count || ' findings' end as detail, a.error
+        case when a.status = 'succeeded' then a.findings_count end as findings, null as file_name, null as source_kind, null as category, null::int as records, a.error
       from analysis_runs a join organizations o on o.id = a.org_id
       union all
       select r.id, 'import', o.name, r.status, r.started_at,
         extract(epoch from r.finished_at - r.started_at)::float8,
-        coalesce(r.file_name, s.kind) || ' · ' || s.category || ' · ' || r.records || ' rows', r.error
+        null, r.file_name, s.kind, s.category, r.records, r.error
       from sync_runs r join organizations o on o.id = r.org_id join data_sources s on s.id = r.source_id
     ) x
     where ${onlyFailed ? sql`status = 'failed'` : sql`true`}

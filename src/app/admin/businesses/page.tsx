@@ -1,37 +1,41 @@
 import { requireAdmin } from "@/server/auth";
 import { adminBusinesses } from "@/server/stores/admin";
 import { formatMoney } from "@/domain/money";
+import type { ProfileId } from "@/engine/profiles";
+import { getI18n } from "@/i18n/server";
 import { AdminHeader, Search, Table, Tag, when } from "@/components/admin";
 
 export default async function AdminBusinessesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdmin();
   const q = ((await searchParams).q ?? "").trim();
-  const rows = await adminBusinesses(q);
+  const [rows, { t, locale }] = await Promise.all([adminBusinesses(q), getI18n()]);
+  const a = t.admin;
+  const b = a.businesses;
   return (
     <>
-      <AdminHeader title="Businesses" line={`${rows.length} shown, newest first.`} action={<Search q={q} placeholder="Business name or email" />} />
-      <Table head={["Business", "Owner", "Data", "People", "Open opportunities", "Last analysis", "Created"]} empty={rows.length === 0 && "No businesses match."}>
-        {rows.map((b) => (
-          <tr key={b.id}>
+      <AdminHeader title={a.nav.businesses} line={b.line(rows.length)} action={<Search q={q} placeholder={b.search} label={a.search} />} />
+      <Table head={Object.values(b.cols)} empty={rows.length === 0 && b.empty}>
+        {rows.map((r) => (
+          <tr key={r.id}>
             <td>
-              <p className="font-semibold">{b.name}</p>
-              <p className="text-sm text-muted">{b.industryProfile.replace(/_/g, " ")} · {b.currency}</p>
+              <p className="font-semibold">{r.name}</p>
+              <p className="text-sm text-muted">{t.common.profile[r.industryProfile as ProfileId] ?? r.industryProfile} · {r.currency}</p>
             </td>
-            <td className="[overflow-wrap:anywhere]">{b.ownerEmail ?? "—"}</td>
+            <td dir="ltr" className="text-start [overflow-wrap:anywhere]">{r.ownerEmail ?? a.none}</td>
             <td>
-              <Tag tone={b.dataMode === "real" ? "brand" : "neutral"}>{b.dataMode === "real" ? "own data" : "demo"}</Tag>
-              {b.sources > 0 && <p className="mt-1 text-sm text-muted">{b.sources} sources</p>}
+              <Tag tone={r.dataMode === "real" ? "brand" : "neutral"}>{r.dataMode === "real" ? b.own : b.demo}</Tag>
+              {r.sources > 0 && <p className="mt-1 text-sm text-muted">{b.sources(r.sources)}</p>}
             </td>
-            <td className="num">{b.members}</td>
+            <td className="num">{r.members}</td>
             <td className="num whitespace-nowrap">
-              {b.openOpportunities}
-              {b.openImpactMonthly > 0 && <span className="text-muted"> · {formatMoney(b.openImpactMonthly, b.currency, { compact: true })}/mo</span>}
+              {r.openOpportunities}
+              {r.openImpactMonthly > 0 && <span className="text-muted"> · <bdi>{formatMoney(r.openImpactMonthly, r.currency, { compact: true })}</bdi>{b.perMonth}</span>}
             </td>
             <td className="whitespace-nowrap">
-              {when(b.lastAnalysisAt)}
-              {b.lastAnalysisStatus && b.lastAnalysisStatus !== "succeeded" && <> <Tag tone={b.lastAnalysisStatus === "failed" ? "failed" : "running"}>{b.lastAnalysisStatus}</Tag></>}
+              {when(r.lastAnalysisAt, locale)}
+              {(r.lastAnalysisStatus === "failed" || r.lastAnalysisStatus === "running") && <> <Tag tone={r.lastAnalysisStatus}>{a.status[r.lastAnalysisStatus]}</Tag></>}
             </td>
-            <td className="whitespace-nowrap">{when(b.createdAt)}</td>
+            <td className="whitespace-nowrap">{when(r.createdAt, locale)}</td>
           </tr>
         ))}
       </Table>
