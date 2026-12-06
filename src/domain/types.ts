@@ -3,12 +3,6 @@
 export type Cents = number;
 export type Category = "sales" | "marketing" | "inventory" | "finance";
 export const CATEGORIES: Category[] = ["sales", "marketing", "inventory", "finance"];
-export const CATEGORY_INFO: Record<Category, { label: string; hint: string }> = {
-  sales: { label: "Sales", hint: "Orders and revenue by month and channel" },
-  marketing: { label: "Marketing", hint: "Ad spend by month and channel" },
-  inventory: { label: "Inventory", hint: "Stock on hand and units sold per product" },
-  finance: { label: "Finance", hint: "Operating expenses by month" },
-};
 
 export type DataMode = "simulated" | "real";
 export type Level = "low" | "medium" | "high";

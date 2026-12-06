@@ -18,10 +18,3 @@ export function nextStatus(current: OpportunityStatus, action: StatusAction): Op
 export function allowedActions(current: OpportunityStatus): StatusAction[] {
   return (Object.keys(TRANSITIONS) as StatusAction[]).filter((a) => TRANSITIONS[a].from.includes(current));
 }
-
-export const STATUS_LABELS: Record<OpportunityStatus, string> = {
-  new: "To review",
-  accepted: "Accepted",
-  rejected: "Rejected",
-  implemented: "Implemented",
-};

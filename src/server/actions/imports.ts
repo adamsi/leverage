@@ -1,14 +1,20 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { CATEGORIES, type Category } from "@/domain/types";
 import { FIELDS, ImportError, parseFile, suggestMapping, validateRows, type Mapping, type RowError } from "@/integrations/file-import";
+import { getLocale } from "@/i18n/server";
 import { requireContext } from "../auth";
+import { countRowsInMonths } from "../stores/data";
 import { importTable } from "../services/sources";
 import { runAnalysis } from "../services/analysis";
 import { fetchAttachment, gmailConfigured, googleToken, listAttachments, type GmailAttachment } from "../services/gmail";
 import { fail, ok, type ActionResult } from "./result";
 
 const MAX_BYTES = 4 * 1024 * 1024;
+const MappingSchema = z.record(z.string().max(40), z.number().int().min(0).max(1000).nullable());
+/** Dates like 01/10/2026 are day-first in Israel; the Hebrew UI is the best signal we have. */
+const dayFirstDefault = async () => (await getLocale()) === "he";
 
 /** Reads the file from the form: an uploaded file, or a Gmail attachment reference. */
 async function readInput(fd: FormData, clerkUserId: string) {
@@ -19,6 +25,7 @@ async function readInput(fd: FormData, clerkUserId: string) {
     const token = await googleToken(clerkUserId);
     if (!token) throw new ImportError("gmail_not_connected", "Connect Gmail first.");
     const bytes = await fetchAttachment(token, String(messageId), String(fd.get("attachmentId")));
+    if (bytes.length > MAX_BYTES) throw new ImportError("file_too_large", "Files can be up to 4 MB.");
     return { category, kind: "gmail" as const, name: String(fd.get("fileName")), bytes };
   }
   const file = fd.get("file");
@@ -35,17 +42,24 @@ export interface Preview {
   totalRows: number;
   validRows: number;
   errors: RowError[];
+  /** First and last month found in the valid rows ("YYYY-MM"), so the user can check dates were read correctly. */
+  months: { first: string; last: string } | null;
+  /** Stored rows for those months that importing would replace. */
+  replaces: number;
 }
 
 export async function previewImport(fd: FormData): Promise<ActionResult<Preview>> {
-  const { clerkUserId } = await requireContext();
+  const { org, clerkUserId } = await requireContext();
   try {
     const input = await readInput(fd, clerkUserId);
     const table = await parseFile(input.name, input.bytes);
     const given = fd.get("mapping");
-    const mapping: Mapping = given ? JSON.parse(String(given)) : suggestMapping(input.category, table.headers);
-    const { records, errors } = validateRows(input.category, table, mapping);
+    const mapping: Mapping = given ? MappingSchema.parse(JSON.parse(String(given))) : suggestMapping(input.category, table.headers);
+    const { records, errors } = validateRows(input.category, table, mapping, { dayFirst: await dayFirstDefault() });
+    const months = [...new Set(records.map((r) => String(r.month)))].sort();
     return ok({
+      months: months.length ? { first: months[0], last: months.at(-1)! } : null,
+      replaces: months.length ? await countRowsInMonths(org.id, input.kind, input.category, months) : 0,
       headers: table.headers,
       mapping,
       fields: FIELDS[input.category].map(({ key, required }) => ({ key, required })),
@@ -64,8 +78,8 @@ export async function commitImport(fd: FormData): Promise<ActionResult<{ records
   try {
     const input = await readInput(fd, clerkUserId);
     const table = await parseFile(input.name, input.bytes);
-    const mapping: Mapping = JSON.parse(String(fd.get("mapping") ?? "{}"));
-    const res = await importTable(org, input.kind, input.category, { name: input.name, bytes: input.bytes }, table, mapping);
+    const mapping: Mapping = MappingSchema.parse(JSON.parse(String(fd.get("mapping") ?? "{}")));
+    const res = await importTable(org, input.kind, input.category, { name: input.name, bytes: input.bytes }, table, mapping, await dayFirstDefault());
     if (res.ok && !res.duplicate && org.dataMode === "real") await runAnalysis(org);
     revalidatePath("/", "layout");
     return res.ok ? ok({ records: res.records, duplicate: res.duplicate }) : fail(res.code, res.message);

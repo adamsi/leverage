@@ -9,7 +9,7 @@ export async function runAnalysisAction(): Promise<ActionResult<{ findings: numb
   const { org } = await requireContext();
   const res = await runAnalysis(org);
   revalidatePath("/", "layout");
-  return res.ok ? ok({ findings: res.findings }) : fail("analysis_failed", res.error);
+  return res.ok ? ok({ findings: res.findings }) : fail("analysis_failed", "The analysis failed. Please try again.");
 }
 
 export async function resyncDemoAction(): Promise<ActionResult<{ findings: number }>> {

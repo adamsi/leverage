@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { readSheet } from "read-excel-file/node";
-import type { Category, Datasets } from "@/domain/types";
+import type { Category } from "@/domain/types";
 import { toCents } from "@/domain/money";
 
 /**
@@ -123,20 +123,36 @@ export function suggestMapping(category: Category, headers: string[]): Mapping {
   return mapping;
 }
 
-export function parseMonth(raw: string): string | null {
+// A full date with the year last: 01/10/2026 or 01.10.2026. Day-first or month-first depends on the country.
+const SHORT_DATE = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/;
+
+export function parseMonth(raw: string, dayFirst = false): string | null {
   const s = raw.trim();
   let m = s.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?/);
   if (m) return valid(+m[1], +m[2]);
   m = s.match(/^(\d{1,2})[-/](\d{4})$/);
   if (m) return valid(+m[2], +m[1]);
-  m = s.match(/^(\d{1,2})\/\d{1,2}\/(\d{4})$/); // US date m/d/yyyy
-  if (m) return valid(+m[2], +m[1]);
+  m = s.match(SHORT_DATE);
+  if (m) return valid(+m[3], dayFirst ? +m[2] : +m[1]);
   return null;
+}
+
+/**
+ * Whether a column of dates is written day-first. A value over 12 in either position settles it
+ * for the whole column; when every date is ambiguous (01/10/2026) the caller's default is used.
+ */
+export function detectDayFirst(values: string[], fallback: boolean): boolean {
+  const dates = values.map((v) => v.trim().match(SHORT_DATE)).filter((m) => m !== null);
+  if (dates.some((m) => +m[1] > 12)) return true;
+  if (dates.some((m) => +m[2] > 12)) return false;
+  return fallback;
 }
 const valid = (y: number, mo: number) => (y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 ? `${y}-${String(mo).padStart(2, "0")}` : null);
 
-export function validateRows(category: Category, table: Table, mapping: Mapping) {
+export function validateRows(category: Category, table: Table, mapping: Mapping, opts: { dayFirst?: boolean } = {}) {
   const fields = FIELDS[category];
+  const monthCol = mapping.month;
+  const dayFirst = detectDayFirst(monthCol == null ? [] : table.rows.map((r) => String(r[monthCol] ?? "")), opts.dayFirst ?? false);
   const errors: RowError[] = [];
   const missing = fields.filter((fl) => fl.required && mapping[fl.key] == null).map((fl) => fl.key);
   if (missing.length) {
@@ -162,7 +178,7 @@ export function validateRows(category: Category, table: Table, mapping: Mapping)
       }
       switch (fl.type) {
         case "month": {
-          const m = parseMonth(raw);
+          const m = parseMonth(raw, dayFirst);
           if (m) rec[fl.key] = m;
           else fail("not_month");
           break;
@@ -208,6 +224,3 @@ export function templateCsv(category: Category): string {
   return [header, ...rows].join("\n") + "\n";
 }
 const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-
-/** Typed view for the engine; records were validated against FIELDS. */
-export type ImportedRecords<C extends Category> = Datasets[C];

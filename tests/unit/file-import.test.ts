@@ -1,7 +1,7 @@
 import { crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "@/domain/types";
-import { FIELDS, ImportError, parseFile, parseMonth, suggestMapping, templateCsv, validateRows } from "@/integrations/file-import";
+import { FIELDS, ImportError, detectDayFirst, parseFile, parseMonth, suggestMapping, templateCsv, validateRows } from "@/integrations/file-import";
 
 /** Smallest valid .xlsx: an uncompressed zip of five XML parts, one sheet with inline strings and numbers. */
 function tinyXlsx(rows: (string | number)[][]): Buffer {
@@ -152,4 +152,27 @@ describe("templateCsv", () => {
       expect(errors).toEqual([]);
       expect(records).toHaveLength(2);
     });
+});
+
+describe("day-first dates", () => {
+  it("reads a short date by the given order", () => {
+    expect(parseMonth("01/10/2026")).toBe("2026-01");
+    expect(parseMonth("01/10/2026", true)).toBe("2026-10");
+    expect(parseMonth("01.10.2026", true)).toBe("2026-10");
+    expect(parseMonth("2026-10-01", true)).toBe("2026-10"); // year-first is never ambiguous
+  });
+
+  it("lets one clear date decide the order for the whole column", () => {
+    expect(detectDayFirst(["01/10/2026", "25/10/2026"], false)).toBe(true);
+    expect(detectDayFirst(["10/01/2026", "10/25/2026"], true)).toBe(false);
+    expect(detectDayFirst(["01/10/2026", "02/10/2026"], true)).toBe(true);
+    expect(detectDayFirst(["01/10/2026", "02/10/2026"], false)).toBe(false);
+  });
+
+  it("puts every row of a day-first file in the right month", () => {
+    const table = { headers: ["Date", "Category", "Amount"], rows: [["01/10/2026", "Rent", "100"], ["25/10/2026", "Payroll", "200"]] };
+    const { records, errors } = validateRows("finance", table, suggestMapping("finance", table.headers));
+    expect(errors).toEqual([]);
+    expect(records.map((r) => r.month)).toEqual(["2026-10", "2026-10"]);
+  });
 });

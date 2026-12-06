@@ -40,12 +40,13 @@ export async function importTable(
   file: { name: string; bytes: Buffer },
   table: Table,
   mapping: Mapping,
+  dayFirst = false,
 ): Promise<ImportResult> {
-  const { records, errors } = validateRows(category, table, mapping);
+  const { records, errors } = validateRows(category, table, mapping, { dayFirst });
   if (errors.length > 0) return { ok: false, code: "invalid_rows", message: "Some rows need fixing before import.", errors };
   if (records.length === 0) return { ok: false, code: "no_rows", message: "No rows to import." };
 
-  const hash = createHash("sha256").update(category).update(file.bytes).update(JSON.stringify(mapping)).digest("hex");
+  const hash = createHash("sha256").update(category).update(file.bytes).update(JSON.stringify(mapping)).update(String(dayFirst)).digest("hex");
   const sourceId = await ensureSource(org.id, kind, category);
   if (await fileAlreadyImported(org.id, sourceId, hash)) return { ok: true, records: 0, duplicate: true };
 
@@ -53,10 +54,12 @@ export async function importTable(
   try {
     const n = await replaceFacts(org.id, sourceId, category, records);
     await finishRun(org.id, runId, sourceId, { records: n });
+    console.info(JSON.stringify({ event: "import", org: org.id, run: runId, kind, category, records: n }));
     return { ok: true, records: n, duplicate: false };
   } catch (err) {
-    const message = (err as Error).message;
-    await finishRun(org.id, runId, sourceId, { error: message });
-    return { ok: false, code: "import_failed", message };
+    const error = (err as Error).message;
+    console.error(JSON.stringify({ event: "import", org: org.id, run: runId, kind, category, outcome: "failed", error }));
+    await finishRun(org.id, runId, sourceId, { error });
+    return { ok: false, code: "import_failed", message: "We couldn't import that file." };
   }
 }

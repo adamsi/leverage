@@ -1,7 +1,8 @@
 import "server-only";
-import type { CoverageItem, DataMode, OverviewMetrics } from "@/domain/types";
+import type { CoverageItem, DataMode, Finding, LocalizedNarratives, OverviewMetrics } from "@/domain/types";
 import type { NarrationCache } from "@/ai/narrate";
 import { db } from "../db";
+import { markUndetected, upsertOpportunity } from "./opportunities";
 
 export interface AnalysisRun {
   id: string;
@@ -15,18 +16,49 @@ export interface AnalysisRun {
 }
 
 export async function startAnalysis(orgId: string, mode: DataMode, engineVersion: string): Promise<string> {
+  // A run whose server was stopped mid-way would stay "running" forever; close it out here.
+  await db()`
+    update analysis_runs set status = 'failed', finished_at = now(), error = 'Timed out'
+    where org_id = ${orgId} and status = 'running' and started_at < now() - interval '5 minutes'`;
   const [r] = await db()<{ id: string }[]>`
     insert into analysis_runs (org_id, data_mode, status, engine_version) values (${orgId}, ${mode}, 'running', ${engineVersion}) returning id`;
   return r.id;
 }
 
-export async function finishAnalysis(orgId: string, runId: string, out: { findingsCount: number; result: AnalysisRun["result"] } | { error: string }) {
-  const sql = db();
-  if ("error" in out)
-    await sql`update analysis_runs set status = 'failed', finished_at = now(), error = ${out.error} where id = ${runId} and org_id = ${orgId}`;
-  else
-    await sql`update analysis_runs set status = 'succeeded', finished_at = now(), findings_count = ${out.findingsCount},
-      result = ${sql.json(out.result as never)} where id = ${runId} and org_id = ${orgId}`;
+export async function failAnalysis(orgId: string, runId: string, error: string) {
+  await db()`update analysis_runs set status = 'failed', finished_at = now(), error = ${error} where id = ${runId} and org_id = ${orgId}`;
+}
+
+/**
+ * Saves a finished run in one transaction, one org at a time (the lock is released at commit, so it
+ * works through a transaction pooler). If a run that started later has already been saved, this
+ * one steps aside and changes nothing: overlapping runs can never undo each other.
+ */
+export async function saveAnalysis(
+  orgId: string,
+  runId: string,
+  mode: DataMode,
+  currency: string,
+  items: { finding: Finding; narrative: LocalizedNarratives }[],
+  result: NonNullable<AnalysisRun["result"]>,
+): Promise<"saved" | "superseded"> {
+  return db().begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext(${orgId}))`;
+    const [newer] = await tx`
+      select 1 from analysis_runs
+      where org_id = ${orgId} and data_mode = ${mode} and status = 'succeeded'
+        and started_at > (select started_at from analysis_runs where id = ${runId})
+      limit 1`;
+    if (newer) {
+      await tx`update analysis_runs set status = 'failed', finished_at = now(), error = 'Superseded by a newer run' where id = ${runId} and org_id = ${orgId}`;
+      return "superseded";
+    }
+    for (const { finding, narrative } of items) await upsertOpportunity(tx, orgId, runId, mode, currency, finding, narrative);
+    await markUndetected(tx, orgId, mode, runId);
+    await tx`update analysis_runs set status = 'succeeded', finished_at = now(), findings_count = ${items.length},
+      result = ${tx.json(result as never)} where id = ${runId} and org_id = ${orgId}`;
+    return "saved";
+  });
 }
 
 /** Latest run for the org's current data mode, plus the latest successful one (whose numbers we show). */

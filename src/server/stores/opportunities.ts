@@ -1,6 +1,6 @@
 import "server-only";
 import type { DataMode, Finding, Level, LocalizedNarratives, OpportunityStatus } from "@/domain/types";
-import { db } from "../db";
+import { db, type Tx } from "../db";
 
 export interface Opportunity {
   id: string;
@@ -45,6 +45,7 @@ const COLS = `id, key, data_mode, analyzer, impact_monthly, impact_low, impact_h
 
 /** Insert or refresh by stable key. Status, implementation date and outcomes are never reset. */
 export async function upsertOpportunity(
+  sql: Tx,
   orgId: string,
   runId: string,
   mode: DataMode,
@@ -52,7 +53,6 @@ export async function upsertOpportunity(
   f: Finding,
   narrative: LocalizedNarratives,
 ) {
-  const sql = db();
   // narrative_source summarizes both languages: "ai" only when every language came from AI.
   const source = narrative.he.source === "ai" && narrative.en.source === "ai" ? "ai" : "template";
   await sql`
@@ -68,8 +68,8 @@ export async function upsertOpportunity(
       narrative_source = excluded.narrative_source, detected = true, last_run_id = excluded.last_run_id, updated_at = now()`;
 }
 
-export async function markUndetected(orgId: string, mode: DataMode, runId: string) {
-  await db()`
+export async function markUndetected(sql: Tx, orgId: string, mode: DataMode, runId: string) {
+  await sql`
     update opportunities set detected = false, updated_at = now()
     where org_id = ${orgId} and data_mode = ${mode} and (last_run_id is distinct from ${runId}) and detected`;
 }

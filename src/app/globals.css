@@ -188,3 +188,9 @@ html:has(.lv-page) {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Printing the dashboard (or saving it as a PDF): content only, colours kept. */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

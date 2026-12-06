@@ -5,6 +5,7 @@ import { listSources, recentRuns } from "@/server/stores/data";
 import { removeSourceAction } from "@/server/actions/settings";
 import { gmailConfigured } from "@/server/services/gmail";
 import { AddData } from "@/components/add-data";
+import { DataChecklist } from "@/components/data-checklist";
 import { ActionButton } from "@/components/action-button";
 import { ModeSwitch } from "@/components/mode-switch";
 import { timeAgo } from "@/components/format";
@@ -45,6 +46,12 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
       <section aria-labelledby="add-h" className="mb-10">
         <h2 id="add-h" className="sr-only">{ds.addTitle}</h2>
         <AddData initial={add === "gmail" ? "gmail" : add === "demo" ? "demo" : "upload"} gmailConfigured={gmailConfigured()} hasDemo={hasDemo} />
+      </section>
+
+      <section aria-labelledby="check-h" className="mb-10">
+        <h2 id="check-h" className="text-2xl font-semibold">{ds.checklistTitle}</h2>
+        <p className="mb-4 text-muted">{ds.checklistLine}</p>
+        <DataChecklist sources={sources} />
       </section>
 
       <section aria-labelledby="src-h" className="mb-10">

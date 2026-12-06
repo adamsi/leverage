@@ -2,6 +2,7 @@ import "server-only";
 import postgres from "postgres";
 
 type Sql = ReturnType<typeof postgres>;
+export type Tx = postgres.TransactionSql;
 const g = globalThis as unknown as { __sql?: Sql };
 
 /** One small pool per server instance. prepare:false keeps transaction poolers (Supabase :6543) happy. */

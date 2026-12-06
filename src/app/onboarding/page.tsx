@@ -9,6 +9,8 @@ export async function generateMetadata() {
   return { title: t.onboarding.meta };
 }
 
+export const maxDuration = 60;
+
 export default async function OnboardingPage() {
   const user = await requireUser();
   if (await getOrgForUser(user.userId)) redirect("/dashboard");

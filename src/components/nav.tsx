@@ -48,7 +48,7 @@ export function Nav({ orgName }: { orgName: string }) {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col justify-between border-e border-line bg-surface/80 p-5 lg:flex">
+      <aside className="no-print sticky top-0 hidden h-screen w-72 shrink-0 flex-col justify-between border-e border-line bg-surface/80 p-5 lg:flex">
         <div>
           <Link href="/dashboard" className="mb-8 flex items-center gap-3 px-2">
             <LogoMark className="h-9 w-9" id="nav-mark" />
@@ -68,7 +68,7 @@ export function Nav({ orgName }: { orgName: string }) {
         </div>
       </aside>
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header onKeyDown={(e) => e.key === "Escape" && setOpen(false)} className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
         <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
           <LogoMark className="h-8 w-8" id="nav-mark-m" />
           <span className="font-display text-xl font-semibold">Leverage</span>

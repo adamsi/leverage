@@ -109,6 +109,9 @@ test("opportunities list and filters", async () => {
   await expect(page.getByRole("heading", { name: "Opportunities", exact: true })).toBeVisible();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(6);
   await shot("opportunities");
+  const csvExport = await page.request.get("/api/export/opportunities");
+  expect(csvExport.headers()["content-type"]).toContain("text/csv");
+  expect((await csvExport.text()).trim().split("\r\n")).toHaveLength(7); // header + 6 opportunities
   await page.getByRole("link", { name: "Low", exact: true }).click();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(4);
   await page.getByRole("link", { name: "Any", exact: true }).click();
@@ -173,10 +176,20 @@ test("data sources: CSV upload with mapping and preview", async () => {
   await page.locator('input[type="file"]').setInputFiles({ name: "ads-export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.getByRole("button", { name: "Check the file" }).click();
   await expect(page.getByText("2 of 2 rows are ready.")).toBeVisible();
+  await expect(page.getByText("Months in the file: September 2026 to October 2026.")).toBeVisible();
   await page.getByRole("button", { name: "Import 2 rows" }).click();
   await expect(page.getByText("Imported 2 rows.")).toBeVisible();
   await expect(page.getByText("File upload").first()).toBeVisible();
   await expect(page.getByText("ads-export.csv")).toBeVisible();
+  // Checklist: the uploaded kind is in place (October is no longer the latest full month), the rest are missing.
+  await expect(page.locator('[data-category="marketing"]')).toContainText(/2 months, up to October 2026/);
+  await expect(page.locator('[data-category="sales"]')).toContainText("Missing");
+  // The same file again would replace the two rows just imported, and says so before importing.
+  await page.getByRole("button", { name: "Import another file" }).click();
+  await page.getByRole("button", { name: /^Marketing/ }).click();
+  await page.locator('input[type="file"]').setInputFiles({ name: "ads-export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText("Importing replaces 2 rows you already have for those months.")).toBeVisible();
   await page.getByRole("tab", { name: /From Gmail/ }).click();
   await expect(page.getByText(/Setup required|Connect Gmail|Find CSV/).first()).toBeVisible();
   await page.getByRole("tab", { name: /Upload a file/ }).click();

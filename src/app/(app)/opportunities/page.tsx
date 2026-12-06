@@ -32,7 +32,11 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
   return (
     <>
-      <PageHeader title={p.title} subtitle={p.subtitle} />
+      <PageHeader
+        title={p.title}
+        subtitle={p.subtitle}
+        action={all.length > 0 && <a href="/api/export/opportunities" className="font-semibold text-brand underline underline-offset-2">{p.exportCsv}</a>}
+      />
       {all.length === 0 ? (
         <EmptyState
           title={p.emptyTitle}

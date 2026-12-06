@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "./db";
@@ -10,7 +11,7 @@ export interface UserCtx {
 }
 
 /** Clerk proves who you are; our DB owns users and orgs. Creates the internal user once. */
-export async function requireUser(): Promise<UserCtx> {
+export const requireUser = cache(async (): Promise<UserCtx> => {
   const { userId: clerkUserId } = await auth();
   if (!clerkUserId) redirect("/sign-in");
   const sql = db();
@@ -22,12 +23,13 @@ export async function requireUser(): Promise<UserCtx> {
     on conflict (clerk_user_id) do update set email = coalesce(users.email, excluded.email)
     returning id`;
   return { userId: created.id, clerkUserId };
-}
+});
 
-/** The single entry point for org-scoped pages and actions. The org is never taken from the client. */
-export async function requireContext(): Promise<UserCtx & { org: Org }> {
+/** The single entry point for org-scoped pages and actions. The org is never taken from the client.
+ * Cached per request, so the layout and the page share one lookup. */
+export const requireContext = cache(async (): Promise<UserCtx & { org: Org }> => {
   const user = await requireUser();
   const org = await getOrgForUser(user.userId);
   if (!org) redirect("/onboarding");
   return { ...user, org };
-}
+});

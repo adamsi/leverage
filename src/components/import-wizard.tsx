@@ -5,7 +5,7 @@ import { CATEGORIES, type Category } from "@/domain/types";
 import { commitImport, previewImport, type Preview } from "@/server/actions/imports";
 import type { RowError } from "@/integrations/file-import";
 import { useI18n } from "@/i18n/client";
-import { actionError } from "./format";
+import { actionError, monthName } from "./format";
 import { Button, MoreDetails, cx } from "./ui";
 
 export type ImportSource = { type: "file" } | { type: "gmail"; messageId: string; attachmentId: string; fileName: string };
@@ -13,7 +13,7 @@ export type ImportSource = { type: "file" } | { type: "gmail"; messageId: string
 /** One flow for uploads and Gmail attachments: choose category → check column mapping → import. */
 export function ImportWizard({ source, onDone }: { source: ImportSource; onDone?: () => void }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const tx = t.app.importer;
   const fieldLabel = (key: string) => (category ? (t.app.fields[category] as Record<string, string>)[key] : undefined) ?? key;
   const rowError = (e: RowError) => {
@@ -156,6 +156,15 @@ export function ImportWizard({ source, onDone }: { source: ImportSource; onDone?
           <p className={cx("font-medium", preview.errors.length ? "text-bad" : "text-good")}>
             {tx.ready(preview.validRows, preview.totalRows)}
           </p>
+          {preview.months && (
+            <p className="text-ink-soft">{tx.monthsFound(monthName(preview.months.first, locale), monthName(preview.months.last, locale))}</p>
+          )}
+          {preview.replaces > 0 && (
+            <div role="status" className="rounded-2xl border border-warn/40 bg-warn/5 p-4">
+              <p className="font-medium text-warn">{tx.replaces(preview.replaces)}</p>
+              <MoreDetails label={t.app.moreDetails} className="mt-1"><p>{tx.replacesMore}</p></MoreDetails>
+            </div>
+          )}
           {preview.errors.length > 0 && (
             <ul className="max-h-48 space-y-1 overflow-auto rounded-2xl bg-bad/5 p-4 text-sm text-bad">
               {preview.errors.map((e, i) => <li key={i}>{rowError(e)}</li>)}

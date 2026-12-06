@@ -14,6 +14,7 @@ export interface SourceRow {
   lastError: string | null;
   rows: number;
   months: number;
+  lastMonth: string | null; // YYYY-MM
 }
 
 export interface SyncRunRow {
@@ -43,15 +44,15 @@ export async function ensureSource(orgId: string, kind: SourceKind, category: Ca
 
 export async function listSources(orgId: string): Promise<SourceRow[]> {
   const sql = db();
-  const sources = await sql<Omit<SourceRow, "rows" | "months">[]>`
+  const sources = await sql<Omit<SourceRow, "rows" | "months" | "lastMonth">[]>`
     select id, kind, category, is_simulated, status, last_synced_at, last_error
     from data_sources where org_id = ${orgId} order by is_simulated desc, kind, category`;
   return Promise.all(
     sources.map(async (s) => {
-      const [c] = await sql<{ rows: number; months: number }[]>`
-        select count(*)::int as rows, count(distinct month)::int as months
+      const [c] = await sql<{ rows: number; months: number; lastMonth: string | null }[]>`
+        select count(*)::int as rows, count(distinct month)::int as months, to_char(max(month), 'YYYY-MM') as last_month
         from ${sql(TABLE[s.category])} where org_id = ${orgId} and source_id = ${s.id}`;
-      return { ...s, rows: c.rows, months: c.months };
+      return { ...s, ...c };
     }),
   );
 }
@@ -84,10 +85,22 @@ export async function finishRun(orgId: string, runId: string, sourceId: string, 
     where id = ${sourceId} and org_id = ${orgId}`;
 }
 
+/** True only when this exact file was the source's latest import: an older file may have been replaced since. */
 export async function fileAlreadyImported(orgId: string, sourceId: string, hash: string): Promise<boolean> {
-  const [r] = await db()`
-    select 1 from sync_runs where org_id = ${orgId} and source_id = ${sourceId} and file_hash = ${hash} and status = 'succeeded' limit 1`;
-  return Boolean(r);
+  const [r] = await db()<{ fileHash: string | null }[]>`
+    select file_hash from sync_runs where org_id = ${orgId} and source_id = ${sourceId} and status = 'succeeded'
+    order by started_at desc limit 1`;
+  return r?.fileHash === hash;
+}
+
+/** How many stored rows an import of these months would replace (months are "YYYY-MM"). */
+export async function countRowsInMonths(orgId: string, kind: SourceKind, category: Category, months: string[]): Promise<number> {
+  const sql = db();
+  const [r] = await sql<{ n: number }[]>`
+    select count(*)::int as n from ${sql(TABLE[category])}
+    where org_id = ${orgId} and month = any(${months.map((m) => `${m}-01`)}::date[])
+      and source_id in (select id from data_sources where org_id = ${orgId} and kind = ${kind} and category = ${category})`;
+  return r.n;
 }
 
 /**

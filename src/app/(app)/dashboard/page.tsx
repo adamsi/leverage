@@ -1,6 +1,7 @@
 import { requireContext } from "@/server/auth";
 import { latestAnalysis } from "@/server/stores/analysis";
 import { listOpportunities } from "@/server/stores/opportunities";
+import { listSources } from "@/server/stores/data";
 import { runAnalysisAction } from "@/server/actions/analysis";
 import { formatMoney, formatPercent } from "@/domain/money";
 import { getI18n } from "@/i18n/server";
@@ -11,6 +12,8 @@ import { BridgeChart, TrendChart } from "@/components/charts";
 import { KpiTile } from "@/components/kpi";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { change, monthName, timeAgo } from "@/components/format";
+import { DataChecklist } from "@/components/data-checklist";
+import { PrintButton } from "@/components/print-button";
 import { ButtonLink, Card, EmptyState, MoreDetails, PageHeader } from "@/components/ui";
 
 export async function generateMetadata() {
@@ -23,7 +26,10 @@ export default async function DashboardPage() {
   const d = t.app.dashboard;
   const [{ last, lastSuccess }, opps] = await Promise.all([latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode)]);
   const run = (
-    <ActionButton action={runAnalysisAction} label={d.runAnalysis} pendingLabel={d.analyzing} variant="secondary" />
+    <div className="no-print flex flex-wrap items-start gap-2">
+      <PrintButton label={d.print} />
+      <ActionButton action={runAnalysisAction} label={d.runAnalysis} pendingLabel={d.analyzing} variant="secondary" />
+    </div>
   );
   const m = lastSuccess?.result?.metrics;
 
@@ -31,12 +37,13 @@ export default async function DashboardPage() {
     return (
       <>
         <PageHeader title={d.hi(org.name)} subtitle={d.emptySubtitle} />
-        {last?.status === "failed" && <FailedRun error={last.error} t={t} />}
+        {last?.status === "failed" && <FailedRun t={t} />}
         <EmptyState
           title={d.noDataTitle}
           body={d.noDataBody}
           action={<ButtonLink href="/data-sources" size="lg">{d.addData}</ButtonLink>}
         />
+        {org.dataMode === "real" && <div className="mt-6"><DataChecklist sources={await listSources(org.id)} /></div>}
       </>
     );
   }
@@ -55,7 +62,7 @@ export default async function DashboardPage() {
         subtitle={<><strong className="text-ink">{monthName(m.month, locale)}</strong> · {d.analyzed(timeAgo(lastSuccess.finishedAt, locale))}</>}
         action={run}
       />
-      {last?.status === "failed" && <FailedRun error={last.error} t={t} />}
+      {last?.status === "failed" && <FailedRun t={t} />}
 
       <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
         <KpiTile label={d.revenue} value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money", locale)} />
@@ -111,11 +118,11 @@ export default async function DashboardPage() {
   );
 }
 
-function FailedRun({ error, t }: { error: string | null; t: Dictionary }) {
+function FailedRun({ t }: { t: Dictionary }) {
   const d = t.app.dashboard;
   return (
     <div role="alert" className="mb-6 rounded-2xl border border-bad/30 bg-bad/5 p-4 text-bad [overflow-wrap:anywhere]">
-      <strong className="font-semibold">{d.failedTitle}</strong> {error ?? d.failedUnknown} {d.failedTail}
+      <strong className="font-semibold">{d.failedTitle}</strong> {d.failedTail}
     </div>
   );
 }

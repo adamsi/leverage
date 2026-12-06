@@ -25,6 +25,12 @@ export async function createOrg(
   input: { name: string; industryProfile: string; currency: string; answers: Record<string, unknown>; dataMode: DataMode },
 ): Promise<Org> {
   return db().begin(async (tx) => {
+    // One org per user: a double submit waits here, then gets the org the first one created.
+    await tx`select pg_advisory_xact_lock(hashtext(${userId}))`;
+    const [existing] = await tx<Org[]>`
+      select o.id, o.name, o.industry_profile, o.currency, o.onboarding_answers, o.ai_enabled, o.data_mode
+      from organizations o join org_members m on m.org_id = o.id where m.user_id = ${userId} order by o.created_at limit 1`;
+    if (existing) return existing;
     const [org] = await tx<Org[]>`
       insert into organizations (name, industry_profile, currency, onboarding_answers, data_mode)
       values (${input.name}, ${input.industryProfile}, ${input.currency}, ${tx.json(input.answers as never)}, ${input.dataMode})

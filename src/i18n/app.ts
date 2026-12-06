@@ -1,6 +1,25 @@
 /** Signed-in app text. `he` must match the shape of `en`. */
 const en = {
   arrow: "→",
+  skipToContent: "Skip to content",
+  checklist: {
+    inPlace: "In place",
+    outdated: "Needs an update",
+    missing: "Missing",
+    coverage: (months: number, last: string) => `${months} ${months === 1 ? "month" : "months"}, up to ${last}`,
+    unlocks: {
+      sales: "Unlocks revenue, growth, returns and repeat customers.",
+      marketing: "Unlocks which ad channels really pay.",
+      inventory: "Unlocks overstock and out-of-stock checks.",
+      finance: "Unlocks operating profit and margin.",
+    },
+  },
+  export: {
+    columns: ["Opportunity", "Type", "Status", "Estimate per month", "Low", "High", "Currency", "Confidence", "Risk", "What we found", "What to do", "Still detected", "Data"],
+    yes: "Yes",
+    no: "No",
+    ownData: "Your data",
+  },
   backArrow: "←",
   moreDetails: "More details",
   nav: {
@@ -59,7 +78,7 @@ const en = {
     nothingBody: "The analysis didn't find anything big enough to act on. Run it again after adding more data.",
     coverageTitle: "What we couldn't check",
     failedTitle: "The last analysis failed.",
-    failedUnknown: "Unknown error",
+    print: "Print or save as PDF",
     failedTail: "The numbers below are from the last successful run.",
   },
   change: {
@@ -68,6 +87,7 @@ const en = {
   },
   opportunities: {
     title: "Opportunities",
+    exportCsv: "Download as CSV",
     subtitle: "Ways to grow, keep customers, run better and save money, each found in your data. Open one to see what to do and why.",
     emptyTitle: "No opportunities yet",
     emptyBody: "Run an analysis once you have data. We look across sales, marketing, inventory and finance.",
@@ -116,6 +136,8 @@ const en = {
   },
   dataSources: {
     title: "Data sources",
+    checklistTitle: "Your data checklist",
+    checklistLine: "Four kinds of files. Each one lets us check more.",
     subtitle: "Bring in your sales, marketing, inventory and finance numbers. The more areas we can see, the more we can find.",
     switchHint: "You have your own data now. Choose “My data” to analyze it.",
     addTitle: "Add data",
@@ -181,6 +203,9 @@ const en = {
     notInFile: "— not in file —",
     column: (n: number) => `Column ${n}`,
     ready: (valid: number, total: number) => `${valid} of ${total} rows are ready.`,
+    monthsFound: (first: string, last: string) => (first === last ? `Month in the file: ${first}.` : `Months in the file: ${first} to ${last}.`),
+    replaces: (n: number) => `Importing replaces ${n} ${n === 1 ? "row" : "rows"} you already have for ${n === 1 ? "that month" : "those months"}.`,
+    replacesMore: "An import replaces all earlier rows of this kind for the months in the file. If you keep separate files (for example one per ad channel), combine them into one file first.",
     checkAgain: "Check again",
     importing: "Importing…",
     importRows: (n: number) => `Import ${n} rows`,
@@ -314,11 +339,31 @@ const en = {
     not_implemented: "Mark it implemented before recording results.",
     month_before_implementation: "Results can only be recorded from the implementation month on.",
     conflict: "It was just changed by someone else. Refresh and try again.",
+    date_in_future: "That date is in the future. Choose today or earlier.",
   },
 };
 
 const he: typeof en = {
   arrow: "←",
+  skipToContent: "דילוג לתוכן",
+  checklist: {
+    inPlace: "קיים",
+    outdated: "צריך עדכון",
+    missing: "חסר",
+    coverage: (months, last) => `${months === 1 ? "חודש אחד" : `${months} חודשים`}, עד ${last}`,
+    unlocks: {
+      sales: "פותח הכנסות, צמיחה, החזרות ולקוחות חוזרים.",
+      marketing: "פותח בדיקה אילו ערוצי פרסום באמת משתלמים.",
+      inventory: "פותח בדיקות של עודפי מלאי וחוסרים.",
+      finance: "פותח רווח תפעולי ושולי רווח.",
+    },
+  },
+  export: {
+    columns: ["הזדמנות", "סוג", "סטטוס", "הערכה לחודש", "נמוך", "גבוה", "מטבע", "ביטחון", "סיכון", "מה מצאנו", "מה לעשות", "עדיין מזוהה", "נתונים"],
+    yes: "כן",
+    no: "לא",
+    ownData: "הנתונים שלכם",
+  },
   backArrow: "→",
   moreDetails: "פרטים נוספים",
   nav: {
@@ -377,7 +422,7 @@ const he: typeof en = {
     nothingBody: "הניתוח לא מצא משהו גדול מספיק כדי לפעול עליו. הריצו אותו שוב אחרי שתוסיפו נתונים.",
     coverageTitle: "מה לא הצלחנו לבדוק",
     failedTitle: "הניתוח האחרון נכשל.",
-    failedUnknown: "שגיאה לא ידועה",
+    print: "הדפסה או שמירה כ-PDF",
     failedTail: "המספרים שלמטה הם מההרצה המוצלחת האחרונה.",
   },
   change: {
@@ -386,6 +431,7 @@ const he: typeof en = {
   },
   opportunities: {
     title: "הזדמנויות",
+    exportCsv: "הורדה כקובץ CSV",
     subtitle: "דרכים לצמוח, לשמור על לקוחות, לעבוד טוב יותר ולחסוך, כל אחת מתוך הנתונים שלכם. פתחו אחת כדי לראות מה לעשות ולמה.",
     emptyTitle: "עדיין אין הזדמנויות",
     emptyBody: "הריצו ניתוח ברגע שיהיו לכם נתונים. אנחנו בודקים מכירות, שיווק, מלאי וכספים.",
@@ -434,6 +480,8 @@ const he: typeof en = {
   },
   dataSources: {
     title: "מקורות נתונים",
+    checklistTitle: "רשימת הנתונים שלכם",
+    checklistLine: "ארבעה סוגי קבצים. כל אחד מאפשר לנו לבדוק יותר.",
     subtitle: "הכניסו את נתוני המכירות, השיווק, המלאי והכספים שלכם. ככל שנראה יותר תחומים, נמצא יותר.",
     switchHint: "יש לכם עכשיו נתונים משלכם. בחרו „הנתונים שלי” כדי לנתח אותם.",
     addTitle: "הוספת נתונים",
@@ -499,6 +547,9 @@ const he: typeof en = {
     notInFile: "— לא קיים בקובץ —",
     column: (n) => `עמודה ${n}`,
     ready: (valid, total) => `${valid} מתוך ${total} שורות מוכנות.`,
+    monthsFound: (first, last) => (first === last ? `החודש בקובץ: ${first}.` : `החודשים בקובץ: ${first} עד ${last}.`),
+    replaces: (n) => (n === 1 ? "הייבוא יחליף שורה אחת שכבר קיימת אצלכם לחודש הזה." : `הייבוא יחליף ${n} שורות שכבר קיימות אצלכם לחודשים האלה.`),
+    replacesMore: "ייבוא מחליף את כל השורות הקודמות מאותו סוג בחודשים שבקובץ. אם יש לכם קבצים נפרדים (למשל קובץ לכל ערוץ פרסום), אחדו אותם קודם לקובץ אחד.",
     checkAgain: "בדיקה חוזרת",
     importing: "מייבא…",
     importRows: (n) => `ייבוא ${n} שורות`,
@@ -631,6 +682,7 @@ const he: typeof en = {
     not_implemented: "סמנו את ההזדמנות כמיושמת לפני תיעוד תוצאות.",
     month_before_implementation: "אפשר לתעד תוצאות רק מחודש היישום והלאה.",
     conflict: "מישהו אחר שינה את זה הרגע. רעננו ונסו שוב.",
+    date_in_future: "התאריך הזה בעתיד. בחרו את היום או תאריך מוקדם יותר.",
   },
 };
 
