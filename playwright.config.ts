@@ -15,7 +15,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
   webServer: {
     command: "npx next start -p 3000",
-    env: { ADMIN_EMAILS: "e2e-admin+clerk_test@example.com" }, // the e2e user (tests/e2e/global-setup.ts) may open /admin
+    // The e2e user (tests/e2e/global-setup.ts) may open /admin; SECRETS_KEY shows the Priority connection form.
+    env: { ADMIN_EMAILS: "e2e-admin+clerk_test@example.com", SECRETS_KEY: "e2e" },
     url: "http://localhost:3000/api/health",
     reuseExistingServer: true,
     timeout: 60_000,

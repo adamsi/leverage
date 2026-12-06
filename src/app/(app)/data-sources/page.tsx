@@ -4,6 +4,8 @@ import { intlLocale } from "@/i18n/config";
 import { listSources, recentRuns } from "@/server/stores/data";
 import { removeSourceAction } from "@/server/actions/settings";
 import { gmailConfigured } from "@/server/services/gmail";
+import { priorityConfigured } from "@/server/services/priority";
+import { getConnection } from "@/server/stores/priority";
 import { AddData } from "@/components/add-data";
 import { DataChecklist } from "@/components/data-checklist";
 import { ActionButton } from "@/components/action-button";
@@ -24,7 +26,7 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
   const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
   const ds = t.app.dataSources;
   const num = (n: number) => n.toLocaleString(intlLocale(locale));
-  const [sources, runs] = await Promise.all([listSources(org.id), recentRuns(org.id)]);
+  const [sources, runs, connection] = await Promise.all([listSources(org.id), recentRuns(org.id), getConnection(org.id)]);
   const hasReal = sources.some((s) => !s.isSimulated);
   const hasDemo = sources.some((s) => s.isSimulated);
   const sourceById = new Map(sources.map((s) => [s.id, s]));
@@ -45,7 +47,12 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
 
       <section aria-labelledby="add-h" className="mb-10">
         <h2 id="add-h" className="sr-only">{ds.addTitle}</h2>
-        <AddData initial={add === "gmail" ? "gmail" : add === "demo" ? "demo" : "upload"} gmailConfigured={gmailConfigured()} hasDemo={hasDemo} />
+        <AddData
+          initial={add === "gmail" || add === "demo" || add === "priority" ? add : "upload"}
+          gmailConfigured={gmailConfigured()}
+          priority={{ configured: priorityConfigured(), connectedTo: connection?.serviceUrl ?? null }}
+          hasDemo={hasDemo}
+        />
       </section>
 
       <section aria-labelledby="check-h" className="mb-10">

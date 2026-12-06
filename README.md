@@ -21,7 +21,7 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots) (Hebrew) and [`d
 | `/dashboard` | Revenue, operating profit, margin, money you could recover, profit bridge, 12-month trend, top opportunities; prints cleanly or saves as a PDF |
 | `/opportunities` | All opportunities (money, growth, customers, operations) with filters and a CSV download; each opens to the main message and action, with calculations, assumptions and limitations under "More details" |
 | `/results` | Estimated vs verified results for what you've implemented |
-| `/data-sources` | A checklist of the four kinds of data (in place, out of date or missing). Upload CSV/Excel (with column matching and a preview that shows the months found and any rows the import would replace), import Gmail attachments, demo data, import history |
+| `/data-sources` | A checklist of the four kinds of data (in place, out of date or missing). Upload CSV/Excel (with column matching and a preview that shows the months found and any rows the import would replace), import Gmail attachments, sync sales, stock and costs from Priority ERP, demo data, import history |
 | `/settings` | Business name, industry profile, currency, AI explanations on/off, team (owner, editors, viewers), download all data, delete the business, reset demo data |
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS, Clerk (sign-in), Postgres (raw SQL with the `postgres` package) and OpenAI (optional).
@@ -47,6 +47,7 @@ npm run dev                     # http://localhost:3000
 | `OPENAI_API_KEY` | no | Turns on AI-written explanations. Without it, standard explanations are used. |
 | `OPENAI_MODEL` | no | Defaults to `gpt-5.4-mini` |
 | `NEXT_PUBLIC_GMAIL_ENABLED` | no | Set to `1` once Google OAuth with the Gmail read-only scope is set up in Clerk (see below). Otherwise the Gmail card shows "Setup required". |
+| `SECRETS_KEY` | no | Any long random text. Encrypts the Priority logins that businesses save. Without it the Priority card shows "Setup required". Changing it later means every business has to connect again. |
 
 ### Checks
 

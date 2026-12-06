@@ -8,7 +8,7 @@ import { Card } from "@/components/ui";
 const REPO = "https://github.com/adamsi/leverage";
 
 /** Settings the server can run without; the text says what is lost without each. */
-const SETTINGS = ["OPENAI_API_KEY", "NEXT_PUBLIC_GMAIL_ENABLED"] as const;
+const SETTINGS = ["OPENAI_API_KEY", "NEXT_PUBLIC_GMAIL_ENABLED", "SECRETS_KEY"] as const;
 
 export default async function AdminOverviewPage() {
   await requireAdmin();

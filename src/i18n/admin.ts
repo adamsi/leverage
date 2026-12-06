@@ -42,6 +42,7 @@ const en = {
     without: {
       OPENAI_API_KEY: "Explanations use the built-in templates instead of AI.",
       NEXT_PUBLIC_GMAIL_ENABLED: "Importing files from Gmail is hidden.",
+      SECRETS_KEY: "Businesses cannot connect to Priority.",
     },
     commit: "View the live commit on GitHub",
     failures: "Latest failures",
@@ -76,7 +77,7 @@ const en = {
     seconds: (s: string) => `${s} s`,
     findings: (n: number) => `${n} findings`,
     rows: (n: number) => `${n} rows`,
-    source: { simulated: "demo data", upload: "upload", gmail: "Gmail" },
+    source: { simulated: "demo data", upload: "upload", gmail: "Gmail", priority: "Priority" },
   },
   examples: {
     line: "Three made-up businesses with ready files, for demos, support and testing imports.",
@@ -155,6 +156,7 @@ const he: typeof en = {
     without: {
       OPENAI_API_KEY: "ההסברים נכתבים מהתבניות המובנות במקום ב-AI.",
       NEXT_PUBLIC_GMAIL_ENABLED: "ייבוא קבצים מ-Gmail מוסתר.",
+      SECRETS_KEY: "עסקים לא יכולים להתחבר ל-Priority.",
     },
     commit: "לצפייה בגרסה שבאוויר ב-GitHub",
     failures: "הכישלונות האחרונים",
@@ -189,7 +191,7 @@ const he: typeof en = {
     seconds: (s) => `${s} שנ׳`,
     findings: (n) => `${n} ממצאים`,
     rows: (n) => `${n} שורות`,
-    source: { simulated: "נתוני הדגמה", upload: "העלאה", gmail: "Gmail" },
+    source: { simulated: "נתוני הדגמה", upload: "העלאה", gmail: "Gmail", priority: "Priority" },
   },
   examples: {
     line: "שלושה עסקים מדומים עם קבצים מוכנים, להדגמות, לתמיכה ולבדיקת ייבוא.",

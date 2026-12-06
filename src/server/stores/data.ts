@@ -2,7 +2,7 @@ import "server-only";
 import type { Category, DataMode, Datasets } from "@/domain/types";
 import { db } from "../db";
 
-export type SourceKind = "simulated" | "upload" | "gmail";
+export type SourceKind = "simulated" | "upload" | "gmail" | "priority";
 
 export interface SourceRow {
   id: string;

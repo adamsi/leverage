@@ -193,6 +193,13 @@ test("data sources: CSV upload with mapping and preview", async () => {
   await shot("import-preview", false);
   await page.getByRole("tab", { name: /From Gmail/ }).click();
   await expect(page.getByText(/Setup required|Connect Gmail|Find CSV/).first()).toBeVisible();
+  // Priority: an address that is not a Priority API address is refused before anything is called.
+  await page.getByRole("tab", { name: /Priority/ }).click();
+  await page.getByLabel("Priority API address").fill("https://example.com/not-priority");
+  await page.getByLabel("API user name or access token").fill("someone");
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(page.getByText(/doesn't look like a Priority API address/)).toBeVisible();
+  await shot("priority-connect", false);
   await page.getByRole("tab", { name: /Upload a file/ }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("data-sources");

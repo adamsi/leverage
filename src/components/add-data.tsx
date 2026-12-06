@@ -4,18 +4,19 @@ import { resyncDemoAction } from "@/server/actions/analysis";
 import { ActionButton } from "./action-button";
 import { GmailPanel } from "./gmail-panel";
 import { ImportWizard } from "./import-wizard";
+import { PriorityPanel, type PriorityState } from "./priority-panel";
 import { useI18n } from "@/i18n/client";
 import { MoreDetails, cx } from "./ui";
 
-type Tab = "upload" | "gmail" | "demo";
-const TABS: Tab[] = ["upload", "gmail", "demo"];
+type Tab = "upload" | "gmail" | "priority" | "demo";
+const TABS: Tab[] = ["upload", "gmail", "priority", "demo"];
 
-export function AddData({ initial, gmailConfigured, hasDemo }: { initial: Tab; gmailConfigured: boolean; hasDemo: boolean }) {
+export function AddData({ initial, gmailConfigured, priority, hasDemo }: { initial: Tab; gmailConfigured: boolean; priority: PriorityState; hasDemo: boolean }) {
   const [tab, setTab] = useState<Tab>(initial);
   const { t } = useI18n();
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-3" role="tablist">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="tablist">
         {TABS.map((id) => (
           <button
             key={id}
@@ -33,6 +34,7 @@ export function AddData({ initial, gmailConfigured, hasDemo }: { initial: Tab; g
       <div className="mt-4 min-w-0 rounded-[var(--radius-card)] border border-line bg-card p-4 sm:p-6" role="tabpanel">
         {tab === "upload" && <ImportWizard source={{ type: "file" }} />}
         {tab === "gmail" && <GmailPanel configured={gmailConfigured} />}
+        {tab === "priority" && <PriorityPanel {...priority} />}
         {tab === "demo" && (
           <div className="space-y-3">
             <p className="text-ink-soft">{t.app.addData.demoLine}</p>

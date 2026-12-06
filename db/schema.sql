@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS org_members_user_idx ON org_members(user_id);
 CREATE TABLE IF NOT EXISTS data_sources (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  kind text NOT NULL CHECK (kind IN ('simulated', 'upload', 'gmail')),
+  kind text NOT NULL CHECK (kind IN ('simulated', 'upload', 'gmail', 'priority')),
   category text NOT NULL CHECK (category IN ('sales', 'marketing', 'inventory', 'finance')),
   is_simulated boolean NOT NULL,
   status text NOT NULL DEFAULT 'idle',
@@ -55,6 +55,19 @@ CREATE TABLE IF NOT EXISTS sync_runs (
   error text
 );
 CREATE INDEX IF NOT EXISTS sync_runs_source_idx ON sync_runs(source_id, started_at DESC);
+
+-- Databases created before the Priority connection: allow the new source kind.
+ALTER TABLE data_sources DROP CONSTRAINT IF EXISTS data_sources_kind_check;
+ALTER TABLE data_sources ADD CONSTRAINT data_sources_kind_check CHECK (kind IN ('simulated', 'upload', 'gmail', 'priority'));
+
+-- One Priority ERP connection per business. The password or token is stored encrypted (SECRETS_KEY).
+CREATE TABLE IF NOT EXISTS priority_connections (
+  org_id uuid PRIMARY KEY REFERENCES organizations(id) ON DELETE CASCADE,
+  service_url text NOT NULL,
+  username text NOT NULL,
+  secret text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS sales_facts (
   org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -211,6 +224,7 @@ ALTER TABLE org_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE org_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE data_sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sync_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE priority_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sales_facts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE marketing_facts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE inventory_facts ENABLE ROW LEVEL SECURITY;
