@@ -42,7 +42,8 @@ test("Hebrew is the default and the toggle switches to English", async ({ browse
   await expect(p.getByRole("heading", { level: 1 })).toContainText(/[\u0590-\u05FF]/);
   await p.waitForTimeout(1500);
   await p.screenshot({ path: `${SHOTS}/landing.png` });
-  await p.getByRole("button", { name: "Switch language to English" }).first().click();
+  await p.getByRole("button", { name: "שפה: עברית" }).first().click();
+  await p.getByRole("menuitemradio", { name: "English" }).click();
   await expect(p.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(p.locator("html")).toHaveAttribute("lang", "en");
   await ctx.close();

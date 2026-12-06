@@ -1,8 +1,7 @@
 /** Shared UI text used across the app. `he` must match the shape of `en`. */
 const en = {
-  langName: "English",
-  switchTo: "עברית",
-  switchLabel: "Switch language to Hebrew",
+  language: "Language",
+  chooseLanguage: "Choose language",
   status: { new: "To review", accepted: "Accepted", rejected: "Rejected", implemented: "Implemented" },
   analyzer: {
     ad_spend: "Ad budget",
@@ -75,9 +74,8 @@ const en = {
 };
 
 const he: typeof en = {
-  langName: "עברית",
-  switchTo: "English",
-  switchLabel: "Switch language to English",
+  language: "שפה",
+  chooseLanguage: "בחירת שפה",
   status: { new: "לבדיקה", accepted: "התקבלה", rejected: "נדחתה", implemented: "יושמה" },
   analyzer: {
     ad_spend: "תקציב פרסום",
