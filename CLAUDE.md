@@ -69,7 +69,7 @@ Clerk is identity only (`src/proxy.ts` protects everything except `/`, sign-in/u
 
 ## Deploy
 
-Vercel (Hobby). Env vars are set for Production only, so only `main` deploys (branch Preview builds fail by design). Standing instruction from the owner: after every pushed change, also merge the working branch into `main` (fast-forward) and push it, then check the Vercel commit status for `main` succeeded.
+Vercel (Hobby). Env vars are set for Production only, so only `main` deploys (branch Preview builds fail by design). Standing instruction from the owner: for every feature or change, once it is confirmed working (checks pass), push it, merge the working branch into `main` (fast-forward) and push `main` without waiting to be asked. Then check the Vercel commit status for `main` and tell the owner when the deploy has succeeded (or that it failed, and why).
 
 ## Notion is the second brain
 
