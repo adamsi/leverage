@@ -10,15 +10,15 @@ This file is where cross-cutting facts for coding agents live. Keep it current: 
 
 Single Next.js 16 App Router app (TypeScript strict, Tailwind v4). Dependencies point inward:
 
-- `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`, `api/export/opportunities` (CSV) and `api/export/data` (all of the business's rows as JSON), both signed-in; `/` is the static landing page.
+- `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`, `api/export/opportunities` (CSV) and `api/export/data` (all of the business's rows as JSON), both signed-in; `admin/` is the admin panel with `api/admin/examples/[id]/[file]` for its downloads (admins only, see Admin panel); `/` is the static landing page.
 - `src/components/` presentational UI (own small kit in `ui.tsx` incl. `MoreDetails` disclosure, hand-written SVG/HTML charts in `charts.tsx`; landing in `landing/`). No business maths in components. UI rule: each section shows a short title + at most one short line; extra explanation goes behind `MoreDetails`.
 - `src/domain/` shared types, money (integer cents), status state machine, results maths, onboarding questions + schema.
 - `src/engine/` **pure** analysis: `runEngine(datasets, profile)` → metrics, findings, coverage. Analyzers: money (`ad-spend`, `ops-cost`), operations (`inventory`), customers (`retention`, `returns`), growth (`growth`). Each finding has a `kind` and a `headline` (main result in its own unit); `impact` (money) is all zero when it can't be estimated honestly — growth and returns never carry money, to avoid double counting. Industry profiles (`profiles.ts`) hold thresholds and assumptions. Never import server/AI/React here.
-- `src/integrations/` seeded simulated generator and CSV/XLSX import (parse → map → validate), pure.
+- `src/integrations/` seeded simulated generator and CSV/XLSX import (parse → map → validate), pure. `examples.ts` holds the three example businesses of the admin panel (built with the same generator, written out as CSV and Excel).
 - `src/ai/` OpenAI narration with numeric guard + template fallback; free-text industry → profile id.
 - `src/server/` the only code touching DB/Clerk/OpenAI/Gmail: `db.ts`, `auth.ts`, `stores/` (raw SQL), `services/` (use cases), `actions/` (Server Actions returning `{ok,data}|{ok:false,error:{code,message}}`).
 
-Hard rules: AI never produces numbers (guard rejects any number not in `finding.facts`, then the template is used); simulated and real data are never mixed (`organizations.data_mode`, opportunity key `mode:analyzer:subject`); every query is scoped by `org_id` resolved server-side; money is integer cents.
+Hard rules: AI never produces numbers (guard rejects any number not in `finding.facts`, then the template is used); simulated and real data are never mixed (`organizations.data_mode`, opportunity key `mode:analyzer:subject`); every query is scoped by `org_id` resolved server-side (the only exception is `stores/admin.ts`, read-only and behind `requireAdmin()`); money is integer cents.
 
 ## Languages (Hebrew default, English toggle)
 
@@ -43,9 +43,17 @@ Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false
 - Heavy actions (run analysis, demo reset, import) are refused when the business started 10 analyses or 30 imports in the last minute (`overLimit`).
 - Onboarding creates at most one org per user (`createOrg` locks on the user and returns the existing org).
 
+## Admin panel
+
+- Who is an admin: the members of the GitHub project, by email. `src/server/admins.ts` holds the SHA-256 of each email (the repo is public, so no plain emails); the `ADMIN_EMAILS` setting adds more without a code change. Keep the list in step with who has access to the repo.
+- `requireAdmin()` (`auth.ts`) checks the signed-in person's verified Clerk email and answers "not found" to everyone else. Every admin page and the download route call it themselves (a layout alone does not guard navigation). The "Admin panel" link in the account menu uses the stored `users.email` only to decide whether to show the link.
+- `/admin` is an internal tool: English only, left-to-right, read-only. Sections: Overview (counts, analyses per day, missing settings, live commit), Businesses, Users, Activity (analysis runs and imports across all businesses with the stored error), Example businesses.
+- Example businesses: three made-up businesses, each different (shop with stock, services firm, small shop in ILS). Each file can be downloaded as CSV or Excel, plus the analysis as JSON. Opening an example runs the check: every file goes through the real import steps and then the real engine.
+- The account menu (`components/account-menu.tsx`) at the foot of the sidebar replaces Clerk's `UserButton`: name, business and role, manage account, admin panel (admins only), sign out.
+
 ## Observability and safety
 
-- One JSON log line per analysis and per import (`event`, `org`, `run`, `ms`, counts, AI vs template texts); uncaught server errors are logged by `src/instrumentation.ts` with the digest the user sees.
+- One JSON log line per analysis and per import (`event`, `org`, `run`, `ms`, counts, AI vs template texts); admin downloads log `admin_download` and refused admin visits log `admin_denied`; uncaught server errors are logged by `src/instrumentation.ts` with the digest the user sees.
 - Security headers for every response are set in `next.config.ts`. Pages that run analysis set `maxDuration = 60`.
 - `requireUser`/`requireContext` are cached per request with React `cache`.
 - Printing: anything that should not print gets the `no-print` class.

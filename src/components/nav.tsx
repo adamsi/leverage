@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { UserButton } from "@clerk/nextjs";
 import { useI18n } from "@/i18n/client";
 import type { Role } from "@/server/stores/org";
+import { AccountMenu } from "./account-menu";
 import { LogoMark } from "./brand";
 import { LanguageSwitch } from "./language-switch";
 import { cx } from "./ui";
@@ -17,7 +17,7 @@ const LINKS: { href: string; key: "dashboard" | "opportunities" | "results" | "d
   { href: "/settings", key: "settings", icon: "M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4-2.3-1.6ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" },
 ];
 
-export function Nav({ orgName, role }: { orgName: string; role: Role }) {
+export function Nav({ orgName, role, isAdmin }: { orgName: string; role: Role; isAdmin: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const { t } = useI18n();
@@ -58,14 +58,8 @@ export function Nav({ orgName, role }: { orgName: string; role: Role }) {
           <nav aria-label={t.app.nav.main}>{links}</nav>
         </div>
         <div className="space-y-3">
-          <LanguageSwitch className="ms-2" />
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-            <UserButton />
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{orgName}</p>
-              <p className="text-sm text-muted">{t.app.team.roles[role]}</p>
-            </div>
-          </div>
+          <LanguageSwitch />
+          <AccountMenu orgName={orgName} roleLabel={t.app.team.roles[role]} isAdmin={isAdmin} variant="sidebar" />
         </div>
       </aside>
       {/* Mobile top bar */}
@@ -76,7 +70,7 @@ export function Nav({ orgName, role }: { orgName: string; role: Role }) {
         </Link>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <LanguageSwitch />
-          <UserButton />
+          <AccountMenu orgName={orgName} roleLabel={t.app.team.roles[role]} isAdmin={isAdmin} variant="compact" />
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}

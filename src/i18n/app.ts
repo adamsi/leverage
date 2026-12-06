@@ -46,6 +46,10 @@ const en = {
     results: "Results",
     dataSources: "Data sources",
     settings: "Settings",
+    account: "Account",
+    manageAccount: "Manage account",
+    admin: "Admin panel",
+    signOut: "Sign out",
   },
   demoBanner: {
     title: "Demo data.",
@@ -414,6 +418,10 @@ const he: typeof en = {
     results: "תוצאות",
     dataSources: "מקורות נתונים",
     settings: "הגדרות",
+    account: "חשבון",
+    manageAccount: "ניהול החשבון",
+    admin: "פאנל ניהול",
+    signOut: "התנתקות",
   },
   demoBanner: {
     title: "נתוני הדגמה.",

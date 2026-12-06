@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
-import { USER_FILE } from "./global-setup";
+import { ADMIN_EMAIL, USER_FILE } from "./global-setup";
 
 /**
  * One journey through the whole MVP with a real Clerk user, in order:
@@ -222,6 +222,45 @@ test("settings: switch to professional services re-runs the analysis", async () 
   await expect(page.getByText("Saved. Analysis re-run with the new settings.")).toBeVisible({ timeout: 60_000 });
 });
 
+test("account menu opens the admin panel; example businesses check out and download", async () => {
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: /Owner/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("menu").getByText(ADMIN_EMAIL)).toBeVisible(); // who is signed in, from Clerk
+  await page.screenshot({ path: `${SHOTS}/en/account-menu.png` });
+  await page.getByRole("menuitem", { name: "Admin panel" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await shot("admin-overview");
+  for (const [link, heading] of [["Businesses", "Businesses"], ["Users", "Users"], ["Activity", "Activity"]]) {
+    await page.getByRole("link", { name: link, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+  }
+  await expect(page.getByRole("cell", { name: "Northwind Outfitters" }).first()).toBeVisible();
+  await shot("admin-activity");
+  await page.getByRole("link", { name: "Example businesses" }).click();
+  await expect(page.getByRole("link", { name: "Check and download →" })).toHaveCount(3);
+  await shot("admin-examples");
+  await page.getByRole("link", { name: "Check and download →" }).first().click();
+  await expect(page.getByText("Passed")).toBeVisible();
+  await expect(page.getByText(/rows accepted/)).toHaveCount(8);
+  await shot("admin-example");
+  for (const [file, type] of [["sales.csv", "text/csv"], ["inventory.xlsx", "spreadsheetml"], ["analysis.json", "application/json"]]) {
+    const res = await page.request.get(`/api/admin/examples/urban-threads/${file}`);
+    expect(res.status(), file).toBe(200);
+    expect(res.headers()["content-type"]).toContain(type);
+    expect((await res.body()).length).toBeGreaterThan(500);
+  }
+  expect((await page.request.get("/api/admin/examples/brightside-accounting/inventory.csv")).status()).toBe(404);
+});
+
+test("the admin panel is hidden from signed-out visitors", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const res = await ctx.request.get("/admin", { maxRedirects: 0 });
+  expect([302, 307, 401, 404]).toContain(res.status());
+  await ctx.close();
+});
+
 test("mobile dashboard", async ({ browser }) => {
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -302,11 +341,12 @@ test("no horizontal overflow or clipped text on any page at phone width, in both
     await ctx.addCookies([{ name: "lang", value: l, url: BASE }]);
     const m = await ctx.newPage();
     await setupClerkTestingToken({ page: m });
-    for (const path of ["/", "/dashboard", "/opportunities", detailHref!, "/data-sources", "/results", "/settings"]) {
+    for (const path of ["/", "/dashboard", "/opportunities", detailHref!, "/data-sources", "/results", "/settings", "/admin", "/admin/examples/green-leaf"]) {
       await m.goto(path);
       await m.locator("h1").first().waitFor();
       await m.waitForTimeout(400);
       for (const d of await m.locator("details").all()) await d.evaluate((el) => el.setAttribute("open", ""));
+      await m.waitForTimeout(300); // the arrow's turn animation reads as overflow while it is mid-way
       const pageOverflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(pageOverflow, `${l} ${path}: page scrolls sideways`).toBeLessThanOrEqual(1);
       expect(await m.evaluate(overflowing), `${l} ${path}: text overflows its box`).toEqual([]);

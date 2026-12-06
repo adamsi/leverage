@@ -30,7 +30,7 @@ interface ChannelCfg {
   returnRate: number;
 }
 
-interface Preset {
+export interface Preset {
   monthlyOrders: number;
   smallShare: number;
   smallAvg: number; // cents
@@ -41,7 +41,8 @@ interface Preset {
   channels: ChannelCfg[];
   overheads: { category: string; amount: number }[];
   paymentFeeRate: number;
-  inventory: boolean;
+  /** Stock rows: two overstocked categories and one that keeps running out. null = no stock (services). */
+  inventory: { overstock: [string, string]; stockout: string } | null;
   growthCategory: string; // grows ~5% a month (growth opportunity)
   highReturnCategory: string | null; // returned about twice as often (returns opportunity)
 }
@@ -68,7 +69,7 @@ const PRESETS: Record<ProfileId, Preset> = {
       { category: "Insurance & other", amount: 200_000 },
     ],
     paymentFeeRate: 0.029,
-    inventory: true,
+    inventory: { overstock: ["Home", "Accessories"], stockout: "Footwear" },
     growthCategory: "Apparel",
     highReturnCategory: "Footwear",
   },
@@ -93,7 +94,7 @@ const PRESETS: Record<ProfileId, Preset> = {
       { category: "Insurance & other", amount: 140_000 },
     ],
     paymentFeeRate: 0.025,
-    inventory: false,
+    inventory: null,
     growthCategory: "Advisory",
     highReturnCategory: null,
   },
@@ -108,7 +109,10 @@ export function monthsEnding(endMonth: string, count: number): string[] {
 }
 
 export function generateSimulated(profileId: ProfileId, seed: number, endMonth: string, count = 12): Datasets {
-  const p = PRESETS[profileId];
+  return generateFromPreset(PRESETS[profileId], seed, endMonth, count);
+}
+
+export function generateFromPreset(p: Preset, seed: number, endMonth: string, count = 12): Datasets {
   const rand = prng(seed);
   const noise = (spread: number) => 1 + (rand() * 2 - 1) * spread;
   const months = monthsEnding(endMonth, count);
@@ -159,16 +163,16 @@ export function generateSimulated(profileId: ProfileId, seed: number, endMonth: 
     finance.push({ month, category: "Payment processing", amount: Math.round(netRevenueMonth * p.paymentFeeRate), behavior: "variable" });
   });
 
-  if (p.inventory) inventory.push(...generateInventory(rand, months, p.categories));
+  if (p.inventory) inventory.push(...generateInventory(rand, months, p.categories, p.inventory));
   return { sales, marketing, inventory, finance };
 }
 
-function generateInventory(rand: () => number, months: string[], categories: string[]): InventoryFact[] {
+function generateInventory(rand: () => number, months: string[], categories: string[], cfg: NonNullable<Preset["inventory"]>): InventoryFact[] {
   const rows: InventoryFact[] = [];
   const skus = Array.from({ length: 32 }, (_, i) => {
     const category = categories[i % categories.length];
     const unitCost = Math.round(800 + rand() * 3_700);
-    const kind = category === "Home" && i < 24 ? "overstock" : category === "Accessories" && i < 12 ? "overstock" : category === "Footwear" && i < 13 ? "stockout" : "healthy";
+    const kind = category === cfg.overstock[0] && i < 24 ? "overstock" : category === cfg.overstock[1] && i < 12 ? "overstock" : category === cfg.stockout && i < 13 ? "stockout" : "healthy";
     return {
       sku: `${category.slice(0, 3).toUpperCase()}-${String(100 + i)}`,
       category,
