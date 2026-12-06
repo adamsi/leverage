@@ -4,7 +4,7 @@ import { runAnalysis } from "@/server/services/analysis";
 import { importTable, syncSimulated } from "@/server/services/sources";
 import { recordOutcome, transition } from "@/server/services/workflow";
 import { getOpportunity, listOpportunities, listOutcomes } from "@/server/stores/opportunities";
-import { countRowsInMonths, loadDatasets } from "@/server/stores/data";
+import { countRowsInMonths, ensureSource, listSources, loadDatasets } from "@/server/stores/data";
 import { addInvite, createOrg, deleteOrg, exportOrgData, getOrgForUser, joinInvitedOrg, listTeam, removeMember, updateOrg } from "@/server/stores/org";
 import { overLimit, saveAnalysis, startAnalysis } from "@/server/stores/analysis";
 import { parseFile, suggestMapping } from "@/integrations/file-import";
@@ -34,6 +34,18 @@ describe("simulated sync", () => {
     expect(runs).toHaveLength(8);
     expect(runs.every((r) => r.status === "succeeded" && r.records > 0)).toBe(true);
     expect(await count("data_sources", org.id)).toBe(4);
+  });
+
+  it("lists each source with its own row and month counts, and zeros for an empty one", async () => {
+    const { org } = await makeOrg("a", { dataMode: "real" });
+    await importMarketing(org);
+    await ensureSource(org.id, "upload", "sales");
+    const other = await makeOrg("b");
+    await syncSimulated(other.org);
+    expect((await listSources(org.id)).map(({ category, rows, months, lastMonth }) => ({ category, rows, months, lastMonth }))).toEqual([
+      { category: "marketing", rows: 3, months: 2, lastMonth: "2026-10" },
+      { category: "sales", rows: 0, months: 0, lastMonth: null },
+    ]);
   });
 });
 

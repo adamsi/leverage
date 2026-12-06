@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { finishImports } from "@/server/actions/imports";
 import { connectPriorityAction, disconnectPriorityAction, syncPriorityAction } from "@/server/actions/priority";
 import { useI18n } from "@/i18n/client";
 import { intlLocale } from "@/i18n/config";
@@ -49,6 +50,7 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
               start(async () => {
                 setMsg(null);
                 const res = await callAction(syncPriorityAction);
+                if (res.ok) await callAction(finishImports);
                 setMsg(res.ok ? { ok: true, text: p.synced(res.data.records.toLocaleString(intlLocale(locale))) } : { ok: false, text: actionError(t, res.error) });
                 router.refresh();
               })

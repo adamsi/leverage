@@ -86,9 +86,9 @@ export default async function Home() {
         {/* Hero */}
         <section aria-labelledby="hero-title" className="relative isolate flow-root -mt-16 bg-[#060d22] pt-16 text-white">
           <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
-            <div className="lv-blob top-[-10%] left-[-10%] h-[38rem] w-[38rem] bg-brand-bright" />
-            <div className="lv-blob lv-blob-2 top-[5%] right-[-15%] h-[34rem] w-[34rem] bg-violet" />
-            <div className="lv-blob lv-blob-3 top-[45%] left-[25%] h-[30rem] w-[30rem] bg-brand-deep" />
+            <div className="lv-blob top-[-10%] left-[-10%] h-[20rem] w-[20rem] bg-brand-bright sm:h-[38rem] sm:w-[38rem]" />
+            <div className="lv-blob lv-blob-2 top-[5%] right-[-15%] h-[18rem] w-[18rem] bg-violet sm:h-[34rem] sm:w-[34rem]" />
+            <div className="lv-blob lv-blob-3 top-[45%] left-[25%] h-[16rem] w-[16rem] bg-brand-deep sm:h-[30rem] sm:w-[30rem]" />
             <div className="lv-grid absolute inset-0" />
             <div className="lv-noise absolute inset-0" />
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-ink" />

@@ -44,17 +44,16 @@ export async function ensureSource(orgId: string, kind: SourceKind, category: Ca
 
 export async function listSources(orgId: string): Promise<SourceRow[]> {
   const sql = db();
-  const sources = await sql<Omit<SourceRow, "rows" | "months" | "lastMonth">[]>`
-    select id, kind, category, is_simulated, status, last_synced_at, last_error
-    from data_sources where org_id = ${orgId} order by is_simulated desc, kind, category`;
-  return Promise.all(
-    sources.map(async (s) => {
-      const [c] = await sql<{ rows: number; months: number; lastMonth: string | null }[]>`
-        select count(*)::int as rows, count(distinct month)::int as months, to_char(max(month), 'YYYY-MM') as last_month
-        from ${sql(TABLE[s.category])} where org_id = ${orgId} and source_id = ${s.id}`;
-      return { ...s, ...c };
-    }),
-  );
+  const counts = (table: string) => sql`
+    select source_id, count(*) as rows, count(distinct month) as months, max(month) as last_month
+    from ${sql(table)} where org_id = ${orgId} group by source_id`;
+  return sql<SourceRow[]>`
+    select s.id, s.kind, s.category, s.is_simulated, s.status, s.last_synced_at, s.last_error,
+      coalesce(c.rows, 0)::int as rows, coalesce(c.months, 0)::int as months, to_char(c.last_month, 'YYYY-MM') as last_month
+    from data_sources s
+    left join (${counts(TABLE.sales)} union all ${counts(TABLE.marketing)} union all ${counts(TABLE.inventory)} union all ${counts(TABLE.finance)}) c
+      on c.source_id = s.id
+    where s.org_id = ${orgId} order by s.is_simulated desc, s.kind, s.category`;
 }
 
 export async function recentRuns(orgId: string, limit = 12): Promise<SyncRunRow[]> {

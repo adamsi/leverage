@@ -15,6 +15,7 @@ export function db(): Sql {
     prepare: false,
     max: process.env.VERCEL ? 2 : 5,
     idle_timeout: 20,
+    connect_timeout: 10,
     ssl: local ? false : "require",
     transform: { ...postgres.camel, undefined: null },
     types: { bigint: { to: 20, from: [20], serialize: (x: number) => String(x), parse: (x: string) => Number(x) } },

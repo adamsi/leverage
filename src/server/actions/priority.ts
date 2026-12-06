@@ -5,7 +5,6 @@ import { normalizeServiceUrl } from "@/integrations/priority";
 import { requireContext } from "../auth";
 import { overLimit } from "../stores/analysis";
 import { deleteConnection, saveConnection } from "../stores/priority";
-import { runAnalysis } from "../services/analysis";
 import { PriorityError, encryptSecret, priorityConfigured, syncPriority, testPriority } from "../services/priority";
 import { FORBIDDEN, TOO_MANY, fail, ok, type ActionResult } from "./result";
 
@@ -36,12 +35,12 @@ export async function connectPriorityAction(input: z.input<typeof ConnectInput>)
   return ok(null);
 }
 
+/** Reading from Priority can take most of a request's 60 seconds, so the caller runs the analysis after, with `finishImports`. */
 export async function syncPriorityAction(): Promise<ActionResult<{ records: number }>> {
   const { org, role } = await requireContext();
   if (role === "viewer") return FORBIDDEN;
   if (await overLimit(org.id)) return TOO_MANY;
   const res = await syncPriority(org);
-  if (res.ok && org.dataMode === "real") await runAnalysis(org);
   revalidatePath("/", "layout");
   return res.ok ? ok({ records: res.records }) : fail(res.code, "We couldn't sync from Priority.");
 }
