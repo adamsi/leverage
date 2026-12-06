@@ -346,7 +346,7 @@ const he: Record<EngineKey, Text> = {
   "ret.limit.newGrowth": () => "השיעור יורד גם כשמגיעים הרבה לקוחות חדשים; כדאי לבדוק שגם מספר הלקוחות החוזרים ירד.",
   "ret.risk": () => "מיילים להחזרת לקוחות והטבות נאמנות זולים לניסוי וקל לעצור אותם.",
 
-  "growth.headline": (p) => `${p.category}: צמיחה מול 3 החודשים הקודמים`,
+  "growth.headline": (p) => `צמיחה ב-${p.category} מול 3 החודשים הקודמים`,
   "growth.calc": (p) => `צמיחת ההכנסות ב-${p.category}`,
   "growth.formula": () => "הכנסות חודשיות עכשיו ÷ הכנסות חודשיות קודם − 1",
   "growth.in.now": () => "הכנסות לחודש, 3 החודשים האחרונים",
@@ -362,7 +362,7 @@ const he: Record<EngineKey, Text> = {
   "growth.limit.noMoney": () => "אין הערכה כספית: זה מראה איפה כדאי להשקיע, לא חיסכון.",
   "growth.risk": () => "השקעה בקטגוריה שצומחת היא בסיכון נמוך; מוסיפים מלאי ותקציב בהדרגה.",
 
-  "returns.headline": (p) => `${p.category}: שיעור החזרות`,
+  "returns.headline": (p) => `שיעור החזרות ב-${p.category}`,
   "returns.calc": (p) => `החזרות ב-${p.category} מול שאר הקטגוריות`,
   "returns.formula": () => "שיעור החזרות ÷ שיעור החזרות בכל שאר הקטגוריות",
   "returns.in.rate": (p) => `שיעור החזרות ב-${p.category}`,

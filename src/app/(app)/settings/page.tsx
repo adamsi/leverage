@@ -16,9 +16,9 @@ export default async function SettingsPage() {
   const s = t.app.settings;
   return (
     <>
-      <PageHeader title={s.title} subtitle={s.subtitle} />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <PageHeader title={s.title} />
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Card className="min-w-0 xl:col-span-2">
           <h2 className="mb-5 text-2xl font-semibold">{s.profileTitle}</h2>
           <SettingsForm
             initial={{ name: org.name, industryProfile: org.industryProfile, currency: org.currency, aiEnabled: org.aiEnabled }}
@@ -28,14 +28,14 @@ export default async function SettingsPage() {
         <div className="space-y-6">
           <Card>
             <h2 className="text-xl font-semibold">{s.demoTitle}</h2>
-            <p className="mt-2 text-muted">{s.demoBody}</p>
+            <p className="mt-1 text-muted">{s.demoBody}</p>
             <div className="mt-4"><ActionButton action={resyncDemoAction} label={s.resetDemo} pendingLabel={s.resetting} variant="secondary" /></div>
           </Card>
           <Card>
             <h2 className="text-xl font-semibold">{s.aboutTitle}</h2>
             <dl className="mt-2 space-y-1 text-muted">
-              <div className="flex justify-between"><dt>{s.version}</dt><dd className="font-mono">{process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? s.local}</dd></div>
-              <div className="flex justify-between"><dt>{s.dataNow}</dt><dd>{org.dataMode === "simulated" ? s.dataDemo : s.dataMine}</dd></div>
+              <div className="flex justify-between gap-4"><dt>{s.version}</dt><dd className="font-mono">{process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? s.local}</dd></div>
+              <div className="flex justify-between gap-4"><dt>{s.dataNow}</dt><dd className="text-end">{org.dataMode === "simulated" ? s.dataDemo : s.dataMine}</dd></div>
             </dl>
           </Card>
         </div>

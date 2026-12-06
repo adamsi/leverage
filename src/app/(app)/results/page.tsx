@@ -5,7 +5,9 @@ import { formatMoney } from "@/domain/money";
 import { summarizeResults } from "@/domain/results";
 import { getI18n } from "@/i18n/server";
 import { EstimateVsVerified } from "@/components/charts";
-import { ButtonLink, Card, EmptyState, PageHeader, cx } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, MoreDetails, PageHeader, cx } from "@/components/ui";
+
+const BIG = "num mt-2 font-display text-[clamp(1.5rem,15cqi,3rem)] font-semibold leading-tight whitespace-nowrap";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -27,22 +29,25 @@ export default async function ResultsPage() {
     <>
       <PageHeader title={rs.title} subtitle={rs.subtitle} />
       <section className="grid gap-4 sm:grid-cols-3">
-        <Card className="hatch border-dashed border-estimate/60">
+        <Card className="@container hatch min-w-0 border-dashed border-estimate/60">
           <p className="font-medium text-muted">{rs.estimated} <span className="text-sm">{rs.notVerified}</span></p>
-          <p className="num mt-2 font-display text-5xl font-semibold text-ink-soft"><bdi>{formatMoney(totals.expected, cur)}</bdi></p>
-          <p className="mt-2 text-sm text-muted">{rs.estimatedHint}</p>
+          <p className={cx(BIG, "text-ink-soft")}><bdi>{formatMoney(totals.expected, cur)}</bdi></p>
         </Card>
-        <Card className="border-brand/30">
+        <Card className="@container min-w-0 border-brand/30">
           <p className="font-medium text-muted">{rs.verified}</p>
-          <p className={cx("num mt-2 font-display text-5xl font-semibold", totals.actual < 0 ? "text-bad" : "text-brand")}><bdi>{formatMoney(totals.actual, cur)}</bdi></p>
-          <p className="mt-2 text-sm text-muted">{rs.verifiedHint}</p>
+          <p className={cx(BIG, totals.actual < 0 ? "text-bad" : "text-brand")}><bdi>{formatMoney(totals.actual, cur)}</bdi></p>
         </Card>
-        <Card>
+        <Card className="@container min-w-0">
           <p className="font-medium text-muted">{rs.implemented}</p>
-          <p className="num mt-2 font-display text-5xl font-semibold">{rows.length}</p>
+          <p className={BIG}>{rows.length}</p>
           <p className="num mt-2 text-sm text-muted">{rs.worth(formatMoney(totals.monthlyRunRate, cur))}</p>
         </Card>
       </section>
+      <MoreDetails label={t.app.moreDetails} className="mt-3">
+        <p>{rs.apart}</p>
+        <p><strong className="font-semibold">{rs.estimated}:</strong> {rs.estimatedHint}</p>
+        <p><strong className="font-semibold">{rs.verified}:</strong> {rs.verifiedHint}</p>
+      </MoreDetails>
 
       {rows.length === 0 ? (
         <div className="mt-8">
@@ -54,11 +59,38 @@ export default async function ResultsPage() {
         </div>
       ) : (
         <>
-          <Card className="mt-8">
+          <Card className="mt-8 min-w-0">
             <h2 className="mb-5 text-2xl font-semibold">{rs.chartTitle}</h2>
             <EstimateVsVerified rows={rows.map((r) => ({ label: byId.get(r.id)!.narrative[locale].title, expected: r.expected, actual: r.actual }))} currency={cur} locale={locale} />
           </Card>
-          <Card className="mt-6 overflow-x-auto p-0">
+          {/* Phones: one stacked card per change. Wider screens: a table. */}
+          <ul className="mt-6 space-y-3 md:hidden">
+            {rows.map((r) => {
+              const o = byId.get(r.id)!;
+              return (
+                <li key={r.id}>
+                  <Card className="space-y-3">
+                    <div>
+                      <Link href={`/opportunities/${o.id}`} className="font-semibold [overflow-wrap:anywhere] hover:text-brand">{o.narrative[locale].title}</Link>
+                      <p className="text-sm text-muted">{rs.colLiveSince} <bdi>{o.implementedOn}</bdi> · {rs.monthsRecorded(r.monthsRecorded, r.monthsLive)}</p>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      <Cell label={rs.colEstimate} value={formatMoney(o.impactMonthly, cur)} />
+                      <Cell label={rs.colEstimatedToDate} value={formatMoney(r.expected, cur)} />
+                      <Cell label={rs.colVerifiedToDate} value={formatMoney(r.actual, cur)} strong />
+                      <Cell
+                        label={rs.colDifference}
+                        value={`${r.variance >= 0 ? "+" : ""}${formatMoney(r.variance, cur)}`}
+                        strong
+                        className={r.variance < 0 ? "text-bad" : "text-good"}
+                      />
+                    </dl>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+          <Card className="mt-6 hidden overflow-x-auto p-0! md:block">
             <table className="w-full min-w-[640px] text-start">
               <thead className="bg-surface text-sm text-muted">
                 <tr>
@@ -92,5 +124,14 @@ export default async function ResultsPage() {
         </>
       )}
     </>
+  );
+}
+
+function Cell({ label, value, strong, className }: { label: string; value: string; strong?: boolean; className?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-muted">{label}</dt>
+      <dd className={cx("num", strong && "font-semibold", className)}><bdi>{value}</bdi></dd>
+    </div>
   );
 }

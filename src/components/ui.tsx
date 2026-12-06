@@ -16,7 +16,7 @@ const BTN = {
 };
 const btnClass = (variant: keyof typeof BTN, size: "md" | "lg") =>
   cx(
-    "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex max-w-full items-center justify-center gap-2 rounded-full text-center font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
     size === "lg" ? "px-7 py-3.5 text-lg" : "px-5 py-2.5",
     BTN[variant],
   );
@@ -47,17 +47,17 @@ export function ButtonLink({
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-4xl font-semibold sm:text-5xl">{title}</h1>
+      <div className="min-w-0">
+        <h1 className="text-4xl font-semibold [overflow-wrap:anywhere] sm:text-5xl">{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl text-lg text-muted">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
 
 export function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <span className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium", className)}>{children}</span>;
+  return <span className={cx("inline-flex max-w-full items-center gap-1 rounded-full px-3 py-1 text-sm font-medium", className)}>{children}</span>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: React.ReactNode }) {
@@ -68,6 +68,21 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
       <p className="max-w-md text-muted">{body}</p>
       {action && <div className="mt-2">{action}</div>}
     </Card>
+  );
+}
+
+/** Small "More details" disclosure for secondary explanations, so the main message stays short. */
+export function MoreDetails({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <details className={cx("group text-[0.95rem]", className)}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-brand hover:underline [&::-webkit-details-marker]:hidden">
+        {label}
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current transition group-open:rotate-180" aria-hidden>
+          <path d="M12 15.4 6.6 10 8 8.6l4 4 4-4 1.4 1.4-5.4 5.4Z" />
+        </svg>
+      </summary>
+      <div className="mt-2 space-y-2 text-ink-soft">{children}</div>
+    </details>
   );
 }
 

@@ -6,7 +6,7 @@ import type { GmailAttachment } from "@/server/services/gmail";
 import { useI18n } from "@/i18n/client";
 import { actionError } from "./format";
 import { ImportWizard } from "./import-wizard";
-import { Button } from "./ui";
+import { Button, MoreDetails } from "./ui";
 
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
@@ -22,7 +22,10 @@ export function GmailPanel({ configured }: { configured: boolean }) {
     return (
       <div className="rounded-2xl border border-dashed border-warn/40 bg-warn/5 p-5">
         <p className="text-lg font-semibold text-warn">{t.app.gmail.setupTitle}</p>
-        <p className="mt-1 text-ink-soft">{t.app.gmail.setupBody}</p>
+        <p className="mt-1 text-ink-soft">{t.app.gmail.setupLine}</p>
+        <MoreDetails label={t.app.moreDetails} className="mt-2">
+          <p>{t.app.gmail.setupBody}</p>
+        </MoreDetails>
       </div>
     );
 
@@ -67,22 +70,25 @@ export function GmailPanel({ configured }: { configured: boolean }) {
       ) : (
         <Button onClick={find} disabled={pending}>{pending ? t.app.gmail.searching : t.app.gmail.find}</Button>
       )}
-      <p className="text-sm text-muted">{t.app.gmail.privacy}</p>
+      <p className="text-sm text-muted">{t.app.gmail.privacyLine}</p>
+      <MoreDetails label={t.app.moreDetails}>
+        <p>{t.app.gmail.privacy}</p>
+      </MoreDetails>
       {items && items.length === 0 && <p className="text-ink-soft">{t.app.gmail.none}</p>}
       {items && items.length > 0 && (
         <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
           {items.map((a) => (
-            <li key={`${a.messageId}-${a.attachmentId}`} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <li key={`${a.messageId}-${a.attachmentId}`} className="flex flex-col items-start gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="truncate font-semibold">{a.fileName}</p>
-                <p className="truncate text-sm text-muted">{a.subject} · {a.from}</p>
+                <p className="font-semibold [overflow-wrap:anywhere]">{a.fileName}</p>
+                <p className="text-sm text-muted [overflow-wrap:anywhere]">{a.subject} · {a.from}</p>
               </div>
               <Button variant="secondary" onClick={() => setPicked(a)}>{t.app.gmail.import}</Button>
             </li>
           ))}
         </ul>
       )}
-      {error && <p role="alert" className="text-bad">{error}</p>}
+      {error && <p role="alert" className="text-bad [overflow-wrap:anywhere]">{error}</p>}
     </div>
   );
 }

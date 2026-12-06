@@ -41,16 +41,16 @@ export function ProductPreview({ t }: { t: Dictionary["landing"] }) {
 
         <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {kpis.map((k) => (
-            <div key={k.label} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
+            <div key={k.label} className="min-w-0 rounded-2xl bg-surface p-3 ring-1 ring-line sm:p-4">
               <dt className="text-sm text-muted">{k.label}</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold sm:text-3xl">
+              <dd className="mt-1 font-display text-[clamp(1.1rem,5.5vw,1.5rem)] font-semibold whitespace-nowrap sm:text-3xl">
                 <CountUp value={k.value} prefix={k.prefix} suffix={k.suffix} decimals={k.decimals} />
               </dd>
             </div>
           ))}
-          <div className="rounded-2xl bg-brand-gradient p-4 text-white shadow-lift">
+          <div className="min-w-0 rounded-2xl bg-brand-gradient p-3 text-white shadow-lift sm:p-4">
             <dt className="text-sm text-white/85">{p.recoverable}</dt>
-            <dd className="mt-1 font-display text-2xl font-semibold sm:text-3xl">
+            <dd className="mt-1 font-display text-[clamp(1.1rem,5.5vw,1.5rem)] font-semibold whitespace-nowrap sm:text-3xl">
               <CountUp value={14210} prefix={t.cur} />
             </dd>
           </div>

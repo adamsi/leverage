@@ -8,7 +8,7 @@ import { renderMsg } from "@/i18n/engine";
 import { narrativePassesGuard } from "./guard";
 import { templateNarrative } from "./templates";
 
-export const PROMPT_VERSION = "narrate-v2";
+export const PROMPT_VERSION = "narrate-v3";
 export const MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";
 
 const NarrativeSchema = z.object({
@@ -74,7 +74,7 @@ export async function narrate(
             "Rules: use ONLY numbers that appear in FACTS, formatted exactly as given (money in " + ctx.currency + "). " +
             "Never calculate, estimate or invent a number. If unsure, leave numbers out. " +
             (locale === "he" ? "Write everything in natural, fluent Hebrew (עברית) for an Israeli business owner. " : "Write in English. ") +
-            "title: max 8 words, starts with a verb. problem: 1-2 sentences. rootCause: 1-2 sentences explaining why it happens across departments. recommendedAction: 1-2 concrete sentences.",
+            "title: max 6 words, starts with a verb. problem: ONE short sentence, max 16 words. rootCause: ONE short sentence, max 18 words, on why it happens. recommendedAction: ONE short concrete sentence, max 18 words.",
         },
         {
           role: "user",

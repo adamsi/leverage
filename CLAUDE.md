@@ -11,9 +11,9 @@ This file is where cross-cutting facts for coding agents live. Keep it current: 
 Single Next.js 16 App Router app (TypeScript strict, Tailwind v4). Dependencies point inward:
 
 - `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`; `/` is the static landing page.
-- `src/components/` presentational UI (own small kit in `ui.tsx`, hand-written SVG/HTML charts in `charts.tsx`; landing in `landing/`). No business maths in components.
+- `src/components/` presentational UI (own small kit in `ui.tsx` incl. `MoreDetails` disclosure, hand-written SVG/HTML charts in `charts.tsx`; landing in `landing/`). No business maths in components. UI rule: each section shows a short title + at most one short line; extra explanation goes behind `MoreDetails`.
 - `src/domain/` shared types, money (integer cents), status state machine, results maths, onboarding questions + schema.
-- `src/engine/` **pure** analysis: `runEngine(datasets, profile)` → metrics, findings, coverage. Analyzers: `ad-spend`, `inventory`, `ops-cost`. Industry profiles (`profiles.ts`) hold thresholds and assumptions. Never import server/AI/React here.
+- `src/engine/` **pure** analysis: `runEngine(datasets, profile)` → metrics, findings, coverage. Analyzers: money (`ad-spend`, `ops-cost`), operations (`inventory`), customers (`retention`, `returns`), growth (`growth`). Each finding has a `kind` and a `headline` (main result in its own unit); `impact` (money) is all zero when it can't be estimated honestly — growth and returns never carry money, to avoid double counting. Industry profiles (`profiles.ts`) hold thresholds and assumptions. Never import server/AI/React here.
 - `src/integrations/` seeded simulated generator and CSV/XLSX import (parse → map → validate), pure.
 - `src/ai/` OpenAI narration with numeric guard + template fallback; free-text industry → profile id.
 - `src/server/` the only code touching DB/Clerk/OpenAI/Gmail: `db.ts`, `auth.ts`, `stores/` (raw SQL), `services/` (use cases), `actions/` (Server Actions returning `{ok,data}|{ok:false,error:{code,message}}`).

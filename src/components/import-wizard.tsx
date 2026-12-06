@@ -6,7 +6,7 @@ import { commitImport, previewImport, type Preview } from "@/server/actions/impo
 import type { RowError } from "@/integrations/file-import";
 import { useI18n } from "@/i18n/client";
 import { actionError } from "./format";
-import { Button, cx } from "./ui";
+import { Button, MoreDetails, cx } from "./ui";
 
 export type ImportSource = { type: "file" } | { type: "gmail"; messageId: string; attachmentId: string; fileName: string };
 
@@ -77,20 +77,26 @@ export function ImportWizard({ source, onDone }: { source: ImportSource; onDone?
     <div className="space-y-5">
       <fieldset>
         <legend className="mb-2 font-semibold">{tx.step1}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => { setCategory(c); setPreview(null); }}
               aria-pressed={category === c}
-              className={cx("rounded-2xl border p-4 text-start transition", category === c ? "border-brand bg-brand/5 ring-2 ring-brand/30" : "border-line bg-white hover:border-brand/40")}
+              className={cx("min-w-0 rounded-2xl border px-4 py-3 text-start font-semibold transition", category === c ? "border-brand bg-brand/5 ring-2 ring-brand/30" : "border-line bg-white hover:border-brand/40")}
             >
-              <span className="block font-semibold">{t.app.categories[c].label}</span>
-              <span className="text-sm text-muted">{t.app.categories[c].hint}</span>
+              {t.app.categories[c].label}
             </button>
           ))}
         </div>
+        <MoreDetails label={tx.categoriesInfo} className="mt-2">
+          <ul className="space-y-1">
+            {CATEGORIES.map((c) => (
+              <li key={c}><strong className="font-semibold">{t.app.categories[c].label}:</strong> {t.app.categories[c].hint}</li>
+            ))}
+          </ul>
+        </MoreDetails>
         {category && (
           <a href={`/api/templates/${category}`} className="mt-2 inline-block text-sm font-medium text-brand underline">
             {tx.template(t.app.categories[category].label)}
@@ -101,15 +107,20 @@ export function ImportWizard({ source, onDone }: { source: ImportSource; onDone?
       {source.type === "file" ? (
         <label className="block">
           <span className="mb-2 block font-semibold">{tx.step2File}</span>
+          {/* Visually hidden native input + our own translated button (the browser's "Choose File" text can't be translated). */}
           <input
             type="file"
             accept=".csv,.xlsx"
             onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }}
-            className="block w-full rounded-2xl border border-dashed border-line bg-surface p-4 file:me-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
+            className="peer sr-only"
           />
+          <span className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line bg-surface p-3 text-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand sm:p-4">
+            <span className="cursor-pointer rounded-full bg-ink px-4 py-2 font-semibold text-white">{tx.chooseFile}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] text-muted">{file?.name ?? tx.noFile}</span>
+          </span>
         </label>
       ) : (
-        <p className="font-semibold">{tx.step2Attachment} <bdi className="font-normal">{source.fileName}</bdi></p>
+        <p className="font-semibold [overflow-wrap:anywhere]">{tx.step2Attachment} <bdi className="font-normal">{source.fileName}</bdi></p>
       )}
 
       {!preview && (
@@ -158,7 +169,7 @@ export function ImportWizard({ source, onDone }: { source: ImportSource; onDone?
           </div>
         </div>
       )}
-      {error && <p role="alert" className="text-bad">{error}</p>}
+      {error && <p role="alert" className="text-bad [overflow-wrap:anywhere]">{error}</p>}
     </div>
   );
 }

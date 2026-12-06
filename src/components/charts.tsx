@@ -65,7 +65,7 @@ export function BridgeChart({ start, steps, currency, locale }: { start: number;
   const hi = Math.max(1, ...bars.map((b) => Math.max(b.from, b.to)));
   const pct = (v: number) => ((v - lo) / (hi - lo)) * 100;
   return (
-    <div dir="ltr" className="flex items-stretch gap-2 pt-8 sm:gap-4" role="img" aria-label={t.bridgeAria}>
+    <div className="flex items-stretch gap-2 pt-8 sm:gap-4" role="img" aria-label={t.bridgeAria}>
       {bars.map((b) => (
         <div key={b.label} className="flex min-w-0 flex-1 flex-col items-center">
           <div className="relative h-48 w-full sm:h-56">
@@ -76,7 +76,7 @@ export function BridgeChart({ start, steps, currency, locale }: { start: number;
               )}
               style={{ bottom: `${pct(Math.min(b.from, b.to))}%`, height: `max(4px, ${pct(Math.max(b.from, b.to)) - pct(Math.min(b.from, b.to))}%)` }}
             >
-              <span className="num absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.8rem] font-semibold text-ink sm:text-sm">
+              <span dir="ltr" className="num absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[0.8rem] font-semibold text-ink sm:text-sm">
                 {b.kind === "step" ? "+" : ""}{formatMoney(b.to - b.from, currency, { compact: true })}
               </span>
             </div>

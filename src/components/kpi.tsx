@@ -16,12 +16,12 @@ export function KpiTile({
   return (
     <div
       className={cx(
-        "flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-[var(--radius-card)] p-5",
+        "@container flex h-full min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-[var(--radius-card)] p-5",
         accent ? "bg-brand-gradient text-white shadow-[var(--shadow-lift)]" : "border border-line bg-card shadow-[var(--shadow-soft)]",
       )}
     >
       <p className={cx("text-[0.95rem] font-medium", accent ? "text-white/85" : "text-muted")}>{label}</p>
-      <p className="num font-display text-[clamp(1.8rem,2.6vw,2.4rem)] font-semibold leading-none whitespace-nowrap"><bdi>{value}</bdi></p>
+      <p className="num font-display text-[clamp(1.4rem,15cqi,2.4rem)] font-semibold leading-none whitespace-nowrap"><bdi>{value}</bdi></p>
       {change ? (
         <p className={cx("num text-sm font-medium", accent ? "text-white/85" : change.good ? "text-good" : "text-bad")}>{change.text}</p>
       ) : hint ? (

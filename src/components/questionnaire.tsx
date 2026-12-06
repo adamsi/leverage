@@ -76,9 +76,9 @@ export function Questionnaire() {
       <div className="pointer-events-none absolute -bottom-40 -start-40 h-[30rem] w-[30rem] rounded-full bg-violet/15 blur-3xl" />
       <div className="relative mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-8 sm:px-8">
         <header className="flex items-center gap-3">
-          <LogoMark className="h-9 w-9" id="ob-mark" />
-          <span className="font-display text-2xl font-semibold">Leverage</span>
-          <span className="ms-auto text-muted num">{t.stepOf(i + 1, STEPS.length)}</span>
+          <LogoMark className="h-9 w-9 shrink-0" id="ob-mark" />
+          <span className="hidden font-display text-2xl font-semibold sm:inline">Leverage</span>
+          <span className="ms-auto whitespace-nowrap text-muted num">{t.stepOf(i + 1, STEPS.length)}</span>
           <LanguageSwitch />
         </header>
         <div className="mt-5 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1} aria-label={t.progress}>
@@ -86,7 +86,7 @@ export function Questionnaire() {
         </div>
 
         <section key={step.key} className="flex flex-1 flex-col justify-center py-10 animate-[fadeUp_.35s_ease-out]">
-          <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{text.q}</h1>
+          <h1 className="text-[2rem] font-semibold leading-tight sm:text-5xl">{text.q}</h1>
           <p className="mt-3 text-lg text-muted">{text.help}</p>
 
           <div className="mt-8">
@@ -99,7 +99,7 @@ export function Questionnaire() {
                 placeholder={text.placeholder}
                 maxLength={80}
                 aria-label={text.q}
-                className="w-full rounded-2xl border-2 border-line bg-white px-6 py-5 text-2xl outline-none focus:border-brand"
+                className="w-full min-w-0 rounded-2xl border-2 border-line bg-white px-5 py-4 text-xl outline-none focus:border-brand sm:px-6 sm:py-5 sm:text-2xl"
               />
             )}
 
@@ -123,7 +123,7 @@ export function Questionnaire() {
                           }
                         }}
                         className={cx(
-                          "rounded-2xl border-2 px-5 py-3.5 text-lg font-medium transition",
+                          "max-w-full rounded-2xl border-2 px-5 py-3.5 text-start text-lg font-medium transition",
                           selected ? "border-brand bg-brand text-white shadow-[var(--shadow-lift)]" : "border-line bg-white hover:border-brand/50",
                         )}
                       >
@@ -174,9 +174,9 @@ export function Questionnaire() {
           {error && <p role="alert" className="mt-6 text-lg text-bad">{error}</p>}
         </section>
 
-        <footer className="flex items-center justify-between gap-3 pb-4">
+        <footer className="flex flex-wrap items-center justify-between gap-3 pb-4">
           <Button variant="ghost" size="lg" onClick={() => setI(i - 1)} disabled={i === 0 || pending}>{t.back}</Button>
-          <div className="flex gap-3">
+          <div className="ms-auto flex flex-wrap justify-end gap-3">
             {optional && !last && <Button variant="secondary" size="lg" onClick={() => setI(i + 1)}>{t.skip}</Button>}
             <Button size="lg" onClick={next} disabled={(!answered && !optional) || pending}>
               {pending ? (a.start === "demo" ? t.buildingDemo : t.settingUp) : last ? t.start : t.continue}

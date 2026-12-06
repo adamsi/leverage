@@ -1,6 +1,6 @@
 import type { Datasets, Finding } from "@/domain/types";
 import type { IndustryProfile } from "../profiles";
-import { cv, m, pct, q, round, scoreConfidence, sum, uniqueSorted, coefficientOfVariation } from "../common";
+import { cv, m, q, round, scoreConfidence, sum, uniqueSorted, coefficientOfVariation } from "../common";
 import type { AnalyzerOutcome } from "./types";
 
 /**

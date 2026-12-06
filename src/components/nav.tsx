@@ -68,12 +68,12 @@ export function Nav({ orgName }: { orgName: string }) {
         </div>
       </aside>
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
           <LogoMark className="h-8 w-8" id="nav-mark-m" />
           <span className="font-display text-xl font-semibold">Leverage</span>
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <LanguageSwitch />
           <UserButton />
           <button
@@ -88,12 +88,13 @@ export function Nav({ orgName }: { orgName: string }) {
             </svg>
           </button>
         </div>
+        {/* Drops down right under the bar, whatever its height. */}
+        {open && (
+          <nav aria-label={t.app.nav.main} className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-line bg-surface p-4 shadow-lg">
+            {links}
+          </nav>
+        )}
       </header>
-      {open && (
-        <nav aria-label={t.app.nav.main} className="fixed inset-x-0 top-[61px] z-20 border-b border-line bg-surface p-4 shadow-lg lg:hidden">
-          {links}
-        </nav>
-      )}
     </>
   );
 }

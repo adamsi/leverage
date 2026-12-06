@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireContext } from "@/server/auth";
 import { listOpportunities } from "@/server/stores/opportunities";
-import type { AnalyzerId, Level, OpportunityStatus } from "@/domain/types";
+import type { Level, OpportunityKind, OpportunityStatus } from "@/domain/types";
 import { getI18n } from "@/i18n/server";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { ButtonLink, EmptyState, PageHeader, cx } from "@/components/ui";
@@ -11,7 +11,7 @@ export async function generateMetadata() {
   return { title: t.app.nav.opportunities };
 }
 
-type Search = { status?: string; area?: string; risk?: string; sort?: string };
+type Search = { status?: string; type?: string; risk?: string; sort?: string };
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -20,7 +20,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const all = await listOpportunities(org.id, org.dataMode);
   const shown = all
     .filter((o) => (sp.status ? o.status === sp.status : o.status !== "rejected"))
-    .filter((o) => !sp.area || o.analyzer === sp.area)
+    .filter((o) => !sp.type || (o.finding.kind ?? "money") === sp.type)
     .filter((o) => !sp.risk || o.riskLevel === sp.risk)
     .sort((a, b) => (sp.sort === "confidence" ? b.confidenceScore - a.confidenceScore : Number(b.detected) - Number(a.detected) || b.impactMonthly - a.impactMonthly));
 
@@ -48,10 +48,10 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
                 <Pill key={s} href={href({ status: s })} active={sp.status === s}>{t.common.status[s]}</Pill>
               ))}
             </FilterRow>
-            <FilterRow label={p.area}>
-              <Pill href={href({ area: undefined })} active={!sp.area}>{p.all}</Pill>
-              {(Object.keys(t.common.analyzer) as AnalyzerId[]).map((a) => (
-                <Pill key={a} href={href({ area: a })} active={sp.area === a}>{t.common.analyzer[a]}</Pill>
+            <FilterRow label={p.type}>
+              <Pill href={href({ type: undefined })} active={!sp.type}>{p.all}</Pill>
+              {(Object.keys(t.common.kind) as OpportunityKind[]).map((k) => (
+                <Pill key={k} href={href({ type: k })} active={sp.type === k}>{t.common.kind[k]}</Pill>
               ))}
             </FilterRow>
             <FilterRow label={p.risk}>
@@ -68,7 +68,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
           {shown.length === 0 ? (
             <EmptyState title={p.noMatchTitle} body={p.noMatchBody} action={<ButtonLink href="/opportunities" variant="secondary">{p.clear}</ButtonLink>} />
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-5 sm:gap-6 md:grid-cols-2">
               {shown.map((o) => <OpportunityCard key={o.id} o={o} />)}
             </div>
           )}
@@ -80,9 +80,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="w-14 text-sm font-semibold text-muted">{label}</span>
-      {children}
+    <div className="flex items-start gap-3">
+      <span className="w-14 shrink-0 pt-2 text-sm font-semibold text-muted">{label}</span>
+      <div className="flex min-w-0 flex-wrap gap-2">{children}</div>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
     <Link
       href={href}
       aria-current={active ? "true" : undefined}
-      className={cx("rounded-full border px-4 py-1.5 text-[0.95rem] font-medium transition", active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-ink/30")}
+      className={cx("whitespace-nowrap rounded-full border px-4 py-1.5 text-[0.95rem] font-medium transition", active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-ink/30")}
     >
       {children}
     </Link>

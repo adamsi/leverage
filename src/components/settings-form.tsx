@@ -5,7 +5,7 @@ import { CURRENCIES } from "@/domain/money";
 import { updateSettingsAction } from "@/server/actions/settings";
 import { useI18n } from "@/i18n/client";
 import { actionError } from "./format";
-import { Button } from "./ui";
+import { Button, MoreDetails } from "./ui";
 
 export function SettingsForm({
   initial,
@@ -34,7 +34,7 @@ export function SettingsForm({
     >
       <label className="block">
         <span className="mb-1 block font-medium">{s.name}</span>
-        <input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={80} className="w-full rounded-xl border border-line px-4 py-3 text-lg" />
+        <input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={80} className="w-full min-w-0 rounded-xl border border-line px-4 py-3 text-lg" />
       </label>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
@@ -51,14 +51,19 @@ export function SettingsForm({
           </select>
         </label>
       </div>
-      <label className="flex items-start gap-3 rounded-2xl border border-line p-4">
-        <input type="checkbox" checked={v.aiEnabled} onChange={(e) => setV({ ...v, aiEnabled: e.target.checked })} className="mt-1 h-5 w-5 accent-[var(--color-brand)]" />
-        <span>
-          <span className="block font-medium">{s.ai}</span>
-          <span className="text-sm text-muted">{s.aiHint}</span>
-        </span>
-      </label>
-      <div className="flex items-center gap-4">
+      <div className="rounded-2xl border border-line p-4">
+        <label className="flex items-start gap-3">
+          <input type="checkbox" checked={v.aiEnabled} onChange={(e) => setV({ ...v, aiEnabled: e.target.checked })} className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-brand)]" />
+          <span className="min-w-0">
+            <span className="block font-medium">{s.ai}</span>
+            <span className="text-sm text-muted">{s.aiHint}</span>
+          </span>
+        </label>
+        <MoreDetails label={t.app.moreDetails} className="ms-8 mt-2">
+          <p>{s.aiMore}</p>
+        </MoreDetails>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" size="lg" disabled={pending}>{pending ? s.saving : s.save}</Button>
         {msg && <p role="status" className={msg.ok ? "text-good" : "text-bad"}>{msg.text}</p>}
       </div>

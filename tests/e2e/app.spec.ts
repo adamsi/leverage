@@ -92,30 +92,33 @@ test("sign in with Clerk and complete onboarding", async () => {
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
 });
 
-test("dashboard shows KPIs, simulated banner and three opportunities", async () => {
+test("dashboard shows KPIs, simulated banner and the top three opportunities", async () => {
   await expect(page.getByText("Demo data.")).toBeVisible();
   for (const label of ["Monthly revenue", "Operating profit", "Profit margin", "Opportunities", "You could recover"])
     await expect(page.getByRole("region", { name: "Key numbers" }).getByText(label, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Profit bridge" })).toBeVisible();
-  await expect(page.locator('main a[href^="/opportunities/"]')).toHaveCount(3);
+  await expect(page.locator("main a[data-analyzer]")).toHaveCount(3);
   await shot("dashboard");
 });
 
 test("opportunities list and filters", async () => {
   await page.getByRole("link", { name: "Opportunities" }).first().click();
-  await expect(page.getByRole("heading", { name: "Profit opportunities" })).toBeVisible();
-  await expect(page.locator('main a[href^="/opportunities/"]')).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Opportunities", exact: true })).toBeVisible();
+  await expect(page.locator("main a[data-analyzer]")).toHaveCount(6);
   await shot("opportunities");
   await page.getByRole("link", { name: "Low", exact: true }).click();
-  await expect(page.locator('main a[href^="/opportunities/"]')).toHaveCount(1);
+  await expect(page.locator("main a[data-analyzer]")).toHaveCount(4);
   await page.getByRole("link", { name: "Any", exact: true }).click();
-  await expect(page.locator('main a[href^="/opportunities/"]')).toHaveCount(3);
+  await expect(page.locator("main a[data-analyzer]")).toHaveCount(6);
 });
 
 test("detail: accept, implement, record two outcomes", async () => {
-  await page.locator('main a[href^="/opportunities/"]', { hasText: "Ad budget" }).click();
-  await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeVisible();
+  await page.locator('main a[data-analyzer="ad_spend"]').click();
   await expect(page.getByText("Estimated monthly impact").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What to do" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeHidden();
+  await page.getByText("More details").click();
+  await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assumptions" })).toBeVisible();
   await shot("opportunity-detail");
 
@@ -148,7 +151,7 @@ test("results keep estimates and verified results apart", async () => {
 
 test("reject and reopen are audited", async () => {
   await page.goto("/opportunities");
-  await page.locator('main a[href^="/opportunities/"]', { hasText: "Inventory" }).click();
+  await page.locator('main a[data-analyzer="inventory"]').click();
   await page.getByLabel("Note (optional)").fill("Not this quarter");
   await page.getByRole("button", { name: "Reject" }).click();
   await expect(page.getByText("Currently: Rejected")).toBeVisible();
@@ -186,6 +189,7 @@ test("settings: switch to professional services re-runs the analysis", async () 
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved. Analysis re-run with the new settings.")).toBeVisible({ timeout: 60_000 });
   await page.goto("/dashboard");
+  await page.getByText("What we couldn't check").click();
   await expect(page.getByText(/Stock analysis is not used for professional services/)).toBeVisible();
   // Switch back so later runs and screenshots tell the retail story.
   await page.goto("/settings");
@@ -221,15 +225,20 @@ test("every main page in Hebrew (default language)", async ({ browser }) => {
   await expect(page.getByRole("region").first()).toContainText(/[\u0590-\u05FF]/);
   await shot("dashboard");
   await page.goto("/opportunities");
+  await page.locator("main a[data-analyzer]").first().waitFor();
   await shot("opportunities");
-  await page.locator('main a[href^="/opportunities/"]').first().click();
+  await page.locator('main a[data-analyzer="ad_spend"]').first().click(); // detected ones sort first
   await expect(page.locator("h1")).toContainText(/[\u0590-\u05FF]/);
+  await page.getByText("פרטים נוספים").click();
   await shot("opportunity-detail");
   await page.goto("/data-sources");
+  await page.locator("h1").first().waitFor();
   await shot("data-sources");
   await page.goto("/results");
+  await page.locator("h1").first().waitFor();
   await shot("results");
   await page.goto("/settings");
+  await page.locator("h1").first().waitFor();
   await shot("settings", false);
 
   const mobile = await browser.newContext({
@@ -246,4 +255,38 @@ test("every main page in Hebrew (default language)", async ({ browser }) => {
   expect(await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await m.screenshot({ path: `${SHOTS}/dashboard-mobile.png`, fullPage: true });
   await mobile.close();
+});
+
+test("no horizontal overflow or clipped text on any page at phone width, in both languages", async ({ browser }) => {
+  const overflowing = () =>
+    // Block-level text elements whose content is wider than their box (and isn't meant to scroll or truncate).
+    [...document.querySelectorAll<HTMLElement>("h1,h2,h3,p,li,dt,dd,td,th,label,button,a,summary")]
+      .filter((el) => {
+        const cs = getComputedStyle(el);
+        if (cs.display.startsWith("inline") && cs.display !== "inline-block" && cs.display !== "inline-flex") return false;
+        if (cs.overflowX !== "visible" || cs.textOverflow === "ellipsis" || el.closest(".overflow-x-auto")) return false;
+        return el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+      })
+      .map((el) => `${el.tagName}: ${el.textContent?.trim().slice(0, 50)}`);
+
+  test.setTimeout(240_000);
+  await page.goto("/opportunities");
+  const detailHref = await page.locator('main a[data-analyzer="ad_spend"]').first().getAttribute("href");
+  const storageState = await page.context().storageState();
+  for (const l of ["he", "en"] as const) {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, storageState });
+    await ctx.addCookies([{ name: "lang", value: l, url: BASE }]);
+    const m = await ctx.newPage();
+    await setupClerkTestingToken({ page: m });
+    for (const path of ["/", "/dashboard", "/opportunities", detailHref!, "/data-sources", "/results", "/settings"]) {
+      await m.goto(path);
+      await m.locator("h1").first().waitFor();
+      await m.waitForTimeout(400);
+      for (const d of await m.locator("details").all()) await d.evaluate((el) => el.setAttribute("open", ""));
+      const pageOverflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(pageOverflow, `${l} ${path}: page scrolls sideways`).toBeLessThanOrEqual(1);
+      expect(await m.evaluate(overflowing), `${l} ${path}: text overflows its box`).toEqual([]);
+    }
+    await ctx.close();
+  }
 });

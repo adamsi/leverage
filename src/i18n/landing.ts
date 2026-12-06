@@ -22,7 +22,7 @@ const en = {
   hero: {
     title: "Your business is leaking profit.",
     titleAccent: "Leverage finds it.",
-    lead: "See where your business loses money, and how much you can win back each month.",
+    lead: "See where to grow, keep customers and stop losing money, in one simple view.",
     cta: "Find my hidden profit",
     secondary: "See how it works",
   },
@@ -146,7 +146,7 @@ const he: typeof en = {
   hero: {
     title: "הרווח של העסק שלך דולף.",
     titleAccent: "Leverage מוצא איפה.",
-    lead: "רואים איפה העסק מפסיד כסף, וכמה אפשר להחזיר בכל חודש.",
+    lead: "רואים איפה לצמוח, איך לשמור על לקוחות ואיפה עוצרים הפסדים, במבט אחד פשוט.",
     cta: "לגלות את הרווח החבוי",
     secondary: "איך זה עובד",
   },

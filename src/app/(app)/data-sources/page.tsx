@@ -37,13 +37,13 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
       />
 
       {hasReal && org.dataMode === "simulated" && (
-        <div role="status" className="mb-6 rounded-2xl border border-brand/30 bg-brand/5 p-4 text-ink-soft">
+        <div role="status" className="mb-6 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-ink-soft">
           {ds.switchHint}
         </div>
       )}
 
       <section aria-labelledby="add-h" className="mb-10">
-        <h2 id="add-h" className="mb-4 text-2xl font-semibold">{ds.addTitle}</h2>
+        <h2 id="add-h" className="sr-only">{ds.addTitle}</h2>
         <AddData initial={add === "gmail" ? "gmail" : add === "demo" ? "demo" : "upload"} gmailConfigured={gmailConfigured()} hasDemo={hasDemo} />
       </section>
 
@@ -52,27 +52,29 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
         {sources.length === 0 ? (
           <Card><p className="text-muted">{ds.noSources}</p></Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {sources.map((s) => (
-              <Card key={s.id} className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xl font-semibold">{t.app.categories[s.category].label}</h3>
-                  {s.isSimulated ? <SimulatedBadge /> : <Chip className="bg-good/10 text-good">{ds.kind[s.kind]}</Chip>}
-                </div>
-                <p className="num text-ink-soft">
-                  {ds.rows(num(s.rows))} · {ds.months(s.months)} · {ds.updated(timeAgo(s.lastSyncedAt, locale))}
-                </p>
-                <p className={cx("text-sm font-medium", s.status === "failed" ? "text-bad" : "text-muted")}>
-                  {s.status === "failed" ? ds.lastFailed(s.lastError ?? "") : s.status === "ok" ? ds.upToDate : s.status}
-                </p>
-                {!s.isSimulated && (
-                  <div className="mt-auto">
-                    <ActionButton action={removeSourceAction.bind(null, s.id)} label={ds.remove} pendingLabel={ds.removing} variant="ghost" confirm={ds.removeConfirm} />
+          <Card className="p-0!">
+            <ul className="divide-y divide-line">
+              {sources.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-semibold">{t.app.categories[s.category].label}</h3>
+                      {s.isSimulated ? <SimulatedBadge /> : <Chip className="bg-good/10 text-good">{ds.kind[s.kind]}</Chip>}
+                    </div>
+                    <p className="num mt-1 text-sm text-muted">
+                      {ds.rows(num(s.rows))} · {ds.months(s.months)} · {ds.updated(timeAgo(s.lastSyncedAt, locale))}
+                    </p>
+                    {s.status === "failed" && (
+                      <p className="mt-1 text-sm font-medium text-bad [overflow-wrap:anywhere]">{ds.lastFailed(s.lastError ?? "")}</p>
+                    )}
                   </div>
-                )}
-              </Card>
-            ))}
-          </div>
+                  {!s.isSimulated && (
+                    <ActionButton action={removeSourceAction.bind(null, s.id)} label={ds.remove} pendingLabel={ds.removing} variant="ghost" confirm={ds.removeConfirm} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
       </section>
 
@@ -81,38 +83,37 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
         {runs.length === 0 ? (
           <Card><p className="text-muted">{ds.noHistory}</p></Card>
         ) : (
-          <Card className="overflow-x-auto p-0">
-            <table className="w-full text-start">
-              <thead className="bg-surface text-sm text-muted">
-                <tr><th className="px-5 py-3 text-start">{ds.colWhen}</th><th className="px-5 py-3 text-start">{ds.colSource}</th><th className="px-5 py-3 text-start">{ds.colResult}</th><th className="px-5 py-3 text-end">{ds.colRows}</th></tr>
-              </thead>
-              <tbody>
-                {runs.map((r) => {
-                  const s = sourceById.get(r.sourceId);
-                  return (
-                    <tr key={r.id} className="border-t border-line">
-                      <td className="whitespace-nowrap px-5 py-3">{timeAgo(r.startedAt, locale)}</td>
-                      <td className="px-5 py-3">{s ? `${t.app.categories[s.category].label} · ${ds.kind[s.kind]}` : ds.removed}{r.fileName && <bdi className="block text-sm text-muted">{r.fileName}</bdi>}</td>
-                      <td className={cx("px-5 py-3 font-medium", r.status === "failed" ? "text-bad" : r.status === "running" ? "text-warn" : "text-good")}>
-                        {r.status === "succeeded" ? ds.succeeded : r.status === "running" ? ds.running : ds.failed(r.error ?? "")}
-                      </td>
-                      <td className="num px-5 py-3 text-end">{num(r.records)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <Card className="p-0!">
+            <ul className="divide-y divide-line text-[0.95rem]">
+              {runs.map((r) => {
+                const s = sourceById.get(r.sourceId);
+                return (
+                  <li key={r.id} className="flex items-start justify-between gap-4 px-5 py-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">
+                        {s ? `${t.app.categories[s.category].label} · ${ds.kind[s.kind]}` : ds.removed}
+                        <span className="font-normal text-muted"> · {timeAgo(r.startedAt, locale)}</span>
+                      </p>
+                      {r.fileName && <bdi className="block text-sm text-muted [overflow-wrap:anywhere]">{r.fileName}</bdi>}
+                      {r.status !== "succeeded" && (
+                        <p className={cx("text-sm font-medium [overflow-wrap:anywhere]", r.status === "running" ? "text-warn" : "text-bad")}>
+                          {r.status === "running" ? ds.running : ds.failed(r.error ?? "")}
+                        </p>
+                      )}
+                    </div>
+                    <p className="num shrink-0 text-muted">{ds.rows(num(r.records))}</p>
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
         )}
       </section>
 
-      <section aria-labelledby="soon-h">
-        <h2 id="soon-h" className="mb-2 text-2xl font-semibold">{ds.directTitle}</h2>
-        <p className="mb-4 text-muted">{ds.directBody}</p>
-        <div className="flex flex-wrap gap-2">
-          {COMING_SOON.map((p) => <Chip key={p} className="border border-line bg-white text-muted">{p} · {ds.soon}</Chip>)}
-        </div>
-      </section>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span className="font-medium">{ds.soonTitle}</span>
+        {COMING_SOON.map((p) => <Chip key={p} className="border border-line bg-white px-2.5 py-0.5 text-sm text-muted">{p}</Chip>)}
+      </p>
     </>
   );
 }

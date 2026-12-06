@@ -1,6 +1,6 @@
 # Leverage
 
-Leverage shows a small or medium-sized business **where money is leaking and how much it could recover each month**. It reads your sales, marketing, inventory and finance numbers, runs plain, checkable calculations across them, and turns what it finds into opportunities you can accept, put in place and track against real results.
+Leverage shows a small or medium-sized business **where it can grow, keep customers, run better and stop losing money** — with money impact where it can be calculated. It reads your sales, marketing, inventory and finance numbers, runs plain, checkable calculations across them, and turns what it finds into opportunities you can accept, put in place and track against real results.
 
 - Every dollar figure comes from a calculation on your data. You can open any opportunity and check each step by hand.
 - AI only writes the explanation. Each number in the AI's text is checked against the calculations; if one doesn't match, a standard explanation is used instead.
@@ -19,7 +19,7 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots) (Hebrew) and [`d
 | `/` | Landing page |
 | `/onboarding` | Short questionnaire (presets + free text) that sets up the business profile and how to start: demo data, file upload or Gmail |
 | `/dashboard` | Revenue, operating profit, margin, money you could recover, profit bridge, 12-month trend, top opportunities |
-| `/opportunities` | All opportunities with filters; each opens to the full calculation, assumptions, limitations, confidence, decision and results |
+| `/opportunities` | All opportunities (money, growth, customers, operations) with filters; each opens to the main message and action, with calculations, assumptions and limitations under "More details" |
 | `/results` | Estimated vs verified results for what you've implemented |
 | `/data-sources` | Upload CSV/Excel (with column matching and preview), import Gmail attachments, demo data, import history |
 | `/settings` | Business name, industry profile, currency, AI explanations on/off, reset demo data |
