@@ -140,12 +140,9 @@ export default function Home() {
 
           <div className={`${wrap} flex flex-col items-center pt-16 text-center sm:pt-24`}>
             <LogoMark id="hero-mark" className="lv-glow h-16 w-16 sm:h-20 sm:w-20" />
-            <p className="lv-rise mt-8 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm text-white/80 [animation-delay:80ms]">
-              For small and medium-sized businesses
-            </p>
             <h1
               id="hero-title"
-              className="lv-rise mt-6 max-w-5xl text-[2.6rem] text-balance leading-[1.02] font-semibold sm:text-7xl lg:text-[5.6rem] [animation-delay:160ms]"
+              className="lv-rise mt-8max-w-5xl text-[2.6rem] text-balance leading-[1.02] font-semibold sm:text-7xl lg:text-[5.6rem] [animation-delay:160ms]"
             >
               Your business is leaking profit.{" "}
               <span className="lv-shine bg-gradient-to-r from-[#5fb4ff] via-[#8f8bff] to-[#c4a8ff] bg-clip-text text-transparent">
