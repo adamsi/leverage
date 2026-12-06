@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireUser } from "@/server/auth";
-import { getOrgForUser } from "@/server/stores/org";
+import { findMembership, requireUser } from "@/server/auth";
 import { Questionnaire } from "@/components/questionnaire";
 import { getI18n } from "@/i18n/server";
 
@@ -13,6 +12,6 @@ export const maxDuration = 60;
 
 export default async function OnboardingPage() {
   const user = await requireUser();
-  if (await getOrgForUser(user.userId)) redirect("/dashboard");
+  if (await findMembership(user.userId)) redirect("/dashboard");
   return <Questionnaire />;
 }

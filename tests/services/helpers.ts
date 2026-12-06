@@ -4,7 +4,7 @@ import { db } from "@/server/db";
 import { createOrg, type Org } from "@/server/stores/org";
 
 const TABLES = [
-  "users", "organizations", "org_members", "data_sources", "sync_runs", "sales_facts", "marketing_facts",
+  "users", "organizations", "org_members", "org_invites", "data_sources", "sync_runs", "sales_facts", "marketing_facts",
   "inventory_facts", "finance_facts", "analysis_runs", "opportunities", "opportunity_events", "outcomes", "narrations",
 ];
 

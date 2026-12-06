@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireContext } from "@/server/auth";
 import { listOpportunities, listOutcomes } from "@/server/stores/opportunities";
 import { formatMoney } from "@/domain/money";
-import { summarizeResults } from "@/domain/results";
+import { implementedEstimate, summarizeResults } from "@/domain/results";
 import { getI18n } from "@/i18n/server";
 import { EstimateVsVerified } from "@/components/charts";
 import { ButtonLink, Card, EmptyState, MoreDetails, PageHeader, cx } from "@/components/ui";
@@ -75,7 +75,7 @@ export default async function ResultsPage() {
                       <p className="text-sm text-muted">{rs.colLiveSince} <bdi>{o.implementedOn}</bdi> · {rs.monthsRecorded(r.monthsRecorded, r.monthsLive)}</p>
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                      <Cell label={rs.colEstimate} value={formatMoney(o.impactMonthly, cur)} />
+                      <Cell label={rs.colEstimate} value={formatMoney(implementedEstimate(o), cur)} />
                       <Cell label={rs.colEstimatedToDate} value={formatMoney(r.expected, cur)} />
                       <Cell label={rs.colVerifiedToDate} value={formatMoney(r.actual, cur)} strong />
                       <Cell
@@ -109,7 +109,7 @@ export default async function ResultsPage() {
                     <tr key={r.id} className="border-t border-line">
                       <td className="px-5 py-4"><Link href={`/opportunities/${o.id}`} className="font-semibold hover:text-brand">{o.narrative[locale].title}</Link></td>
                       <td className="px-5 py-4"><bdi>{o.implementedOn}</bdi><span className="block text-sm text-muted">{rs.monthsRecorded(r.monthsRecorded, r.monthsLive)}</span></td>
-                      <td className="num px-5 py-4 text-end text-muted"><bdi>{formatMoney(o.impactMonthly, cur)}</bdi></td>
+                      <td className="num px-5 py-4 text-end text-muted"><bdi>{formatMoney(implementedEstimate(o), cur)}</bdi></td>
                       <td className="num px-5 py-4 text-end text-muted"><bdi>{formatMoney(r.expected, cur)}</bdi></td>
                       <td className="num px-5 py-4 text-end font-semibold"><bdi>{formatMoney(r.actual, cur)}</bdi></td>
                       <td className={cx("num px-5 py-4 text-end font-semibold", r.variance < 0 ? "text-bad" : "text-good")}>

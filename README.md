@@ -22,7 +22,7 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots) (Hebrew) and [`d
 | `/opportunities` | All opportunities (money, growth, customers, operations) with filters and a CSV download; each opens to the main message and action, with calculations, assumptions and limitations under "More details" |
 | `/results` | Estimated vs verified results for what you've implemented |
 | `/data-sources` | A checklist of the four kinds of data (in place, out of date or missing). Upload CSV/Excel (with column matching and a preview that shows the months found and any rows the import would replace), import Gmail attachments, demo data, import history |
-| `/settings` | Business name, industry profile, currency, AI explanations on/off, reset demo data |
+| `/settings` | Business name, industry profile, currency, AI explanations on/off, team (owner, editors, viewers), download all data, delete the business, reset demo data |
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS, Clerk (sign-in), Postgres (raw SQL with the `postgres` package) and OpenAI (optional).
 

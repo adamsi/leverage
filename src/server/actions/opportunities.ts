@@ -5,7 +5,7 @@ import { toCents } from "@/domain/money";
 import { requireContext } from "../auth";
 import { recordOutcome, transition } from "../services/workflow";
 import { deleteOutcome } from "../stores/opportunities";
-import { fail, ok, type ActionResult } from "./result";
+import { FORBIDDEN, fail, ok, type ActionResult } from "./result";
 
 const TransitionInput = z.object({
   id: z.string().uuid(),
@@ -15,7 +15,8 @@ const TransitionInput = z.object({
 });
 
 export async function transitionAction(input: z.input<typeof TransitionInput>): Promise<ActionResult> {
-  const { org, userId } = await requireContext();
+  const { org, role, userId } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   const p = TransitionInput.safeParse(input);
   if (!p.success) return fail("invalid_input", "Please check the form.");
   const res = await transition(org.id, userId, p.data.id, p.data.action, { note: p.data.note || undefined, implementedOn: p.data.implementedOn });
@@ -31,7 +32,8 @@ const OutcomeInput = z.object({
 });
 
 export async function recordOutcomeAction(input: z.input<typeof OutcomeInput>): Promise<ActionResult> {
-  const { org, userId } = await requireContext();
+  const { org, role, userId } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   const p = OutcomeInput.safeParse(input);
   if (!p.success) {
     const issue = p.error.issues[0];
@@ -46,7 +48,8 @@ export async function recordOutcomeAction(input: z.input<typeof OutcomeInput>): 
 }
 
 export async function deleteOutcomeAction(outcomeId: string): Promise<ActionResult> {
-  const { org } = await requireContext();
+  const { org, role } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   if (!z.string().uuid().safeParse(outcomeId).success) return fail("invalid_input", "Invalid result.");
   await deleteOutcome(org.id, outcomeId);
   revalidatePath("/", "layout");

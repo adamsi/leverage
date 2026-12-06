@@ -8,7 +8,7 @@ import { deleteSource, hasRealData } from "../stores/data";
 import { updateOrg } from "../stores/org";
 import { runAnalysis } from "../services/analysis";
 import { syncSimulated } from "../services/sources";
-import { fail, ok, type ActionResult } from "./result";
+import { FORBIDDEN, fail, ok, type ActionResult } from "./result";
 
 const SettingsInput = z.object({
   name: z.string().trim().min(1, "Business name is required").max(80),
@@ -18,7 +18,8 @@ const SettingsInput = z.object({
 });
 
 export async function updateSettingsAction(input: z.input<typeof SettingsInput>): Promise<ActionResult<{ reanalyzed: boolean }>> {
-  const { org } = await requireContext();
+  const { org, role } = await requireContext();
+  if (role !== "owner") return FORBIDDEN;
   const p = SettingsInput.safeParse(input);
   if (!p.success) {
     const issue = p.error.issues[0];
@@ -35,7 +36,8 @@ export async function updateSettingsAction(input: z.input<typeof SettingsInput>)
 }
 
 export async function setDataModeAction(mode: "simulated" | "real"): Promise<ActionResult> {
-  const { org } = await requireContext();
+  const { org, role } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   if (mode === "real" && !(await hasRealData(org.id))) return fail("no_real_data", "Upload a file or import from Gmail first.");
   await updateOrg(org.id, { dataMode: mode });
   await runAnalysis({ ...org, dataMode: mode });
@@ -44,7 +46,8 @@ export async function setDataModeAction(mode: "simulated" | "real"): Promise<Act
 }
 
 export async function removeSourceAction(sourceId: string): Promise<ActionResult> {
-  const { org } = await requireContext();
+  const { org, role } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   if (!z.string().uuid().safeParse(sourceId).success) return fail("invalid_input", "Invalid source.");
   await deleteSource(org.id, sourceId);
   await runAnalysis(org);

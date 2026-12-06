@@ -5,11 +5,12 @@ import { CATEGORIES, type Category } from "@/domain/types";
 import { FIELDS, ImportError, parseFile, suggestMapping, validateRows, type Mapping, type RowError } from "@/integrations/file-import";
 import { getLocale } from "@/i18n/server";
 import { requireContext } from "../auth";
+import { overLimit } from "../stores/analysis";
 import { countRowsInMonths } from "../stores/data";
 import { importTable } from "../services/sources";
 import { runAnalysis } from "../services/analysis";
 import { fetchAttachment, gmailConfigured, googleToken, listAttachments, type GmailAttachment } from "../services/gmail";
-import { fail, ok, type ActionResult } from "./result";
+import { FORBIDDEN, TOO_MANY, fail, ok, type ActionResult } from "./result";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const MappingSchema = z.record(z.string().max(40), z.number().int().min(0).max(1000).nullable());
@@ -49,7 +50,8 @@ export interface Preview {
 }
 
 export async function previewImport(fd: FormData): Promise<ActionResult<Preview>> {
-  const { org, clerkUserId } = await requireContext();
+  const { org, role, clerkUserId } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   try {
     const input = await readInput(fd, clerkUserId);
     const table = await parseFile(input.name, input.bytes);
@@ -74,7 +76,9 @@ export async function previewImport(fd: FormData): Promise<ActionResult<Preview>
 }
 
 export async function commitImport(fd: FormData): Promise<ActionResult<{ records: number; duplicate: boolean }>> {
-  const { org, clerkUserId } = await requireContext();
+  const { org, role, clerkUserId } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
+  if (await overLimit(org.id)) return TOO_MANY;
   try {
     const input = await readInput(fd, clerkUserId);
     const table = await parseFile(input.name, input.bytes);
@@ -89,7 +93,8 @@ export async function commitImport(fd: FormData): Promise<ActionResult<{ records
 }
 
 export async function listGmailAction(): Promise<ActionResult<GmailAttachment[]>> {
-  const { clerkUserId } = await requireContext();
+  const { role, clerkUserId } = await requireContext();
+  if (role === "viewer") return FORBIDDEN;
   if (!gmailConfigured()) return fail("gmail_setup_required", "Gmail needs a one-time setup by the app owner.");
   try {
     const token = await googleToken(clerkUserId);

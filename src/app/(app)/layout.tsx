@@ -7,11 +7,11 @@ import { Nav } from "@/components/nav";
 export const maxDuration = 60;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const [{ org }, { t }] = await Promise.all([requireContext(), getI18n()]);
+  const [{ org, role }, { t }] = await Promise.all([requireContext(), getI18n()]);
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <a href="#main" className="sr-only z-50 rounded-full bg-ink px-5 py-2.5 font-semibold text-white focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t.app.skipToContent}</a>
-      <Nav orgName={org.name} />
+      <Nav orgName={org.name} role={role} />
       <div className="min-w-0 flex-1">
         {org.dataMode === "simulated" && (
           <div role="status" className="no-print border-b border-violet/20 bg-violet/[0.06] px-4 py-2.5 text-center text-[0.95rem] text-violet sm:px-8">

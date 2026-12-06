@@ -1,4 +1,4 @@
--- Leverage schema. Create-only and idempotent: safe to run on every deploy.
+-- Leverage schema. Only adds what is missing (tables, columns, settings): safe to run on every deploy.
 -- All money is stored as integer cents (bigint) in the organization's currency.
 
 CREATE TABLE IF NOT EXISTS users (
@@ -187,3 +187,36 @@ CREATE TABLE IF NOT EXISTS narrations (
   output jsonb NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- The monthly estimate at the moment an opportunity was implemented, so "estimate to date"
+-- on the Results page does not move when a later analysis changes the estimate.
+ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS impact_at_implementation bigint;
+UPDATE opportunities SET impact_at_implementation = impact_monthly WHERE status = 'implemented' AND impact_at_implementation IS NULL;
+
+-- People invited to a business by email. They join when they sign in with that (verified) email.
+CREATE TABLE IF NOT EXISTS org_invites (
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  role text NOT NULL CHECK (role IN ('editor', 'viewer')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (org_id, email)
+);
+CREATE INDEX IF NOT EXISTS org_invites_email_idx ON org_invites(email);
+
+-- Second barrier: with row-level security on and no policies, only the app's own database role
+-- (the table owner) can read these tables. Public API roles (e.g. Supabase anon) see nothing.
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE org_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE org_invites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE data_sources ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sync_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sales_facts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marketing_facts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE inventory_facts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE finance_facts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE analysis_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE opportunities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE opportunity_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE outcomes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE narrations ENABLE ROW LEVEL SECURITY;

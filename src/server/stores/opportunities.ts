@@ -10,6 +10,8 @@ export interface Opportunity {
   impactMonthly: number;
   impactLow: number;
   impactHigh: number;
+  /** The monthly estimate when it was marked implemented; null until then. */
+  impactAtImplementation: number | null;
   currency: string;
   confidenceScore: number;
   confidenceLevel: Level;
@@ -39,7 +41,7 @@ export interface Outcome {
   note: string | null;
 }
 
-const COLS = `id, key, data_mode, analyzer, impact_monthly, impact_low, impact_high, currency, confidence_score,
+const COLS = `id, key, data_mode, analyzer, impact_monthly, impact_low, impact_high, impact_at_implementation, currency, confidence_score,
   confidence_level, risk_level, finding, narrative, status, detected,
   to_char(implemented_on, 'YYYY-MM-DD') as implemented_on, updated_at`;
 
@@ -99,7 +101,9 @@ export async function setStatus(
     const res = await tx`
       update opportunities set status = ${to}, updated_at = now(),
         implemented_on = case when ${to} = 'implemented' then ${opts.implementedOn ?? null}::date
-                              when ${to} = 'new' then null else implemented_on end
+                              when ${to} = 'new' then null else implemented_on end,
+        impact_at_implementation = case when ${to} = 'implemented' then impact_monthly
+                                        when ${to} = 'new' then null else impact_at_implementation end
       where org_id = ${orgId} and id = ${id} and status = ${from}`;
     if (res.count === 0) return false; // changed concurrently
     await tx`

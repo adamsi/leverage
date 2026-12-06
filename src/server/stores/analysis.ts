@@ -25,6 +25,14 @@ export async function startAnalysis(orgId: string, mode: DataMode, engineVersion
   return r.id;
 }
 
+/** Simple per-business brake on the heavy actions: 10 analyses or 30 imports started in the last minute. */
+export async function overLimit(orgId: string): Promise<boolean> {
+  const [r] = await db()<{ over: boolean }[]>`
+    select (select count(*) from analysis_runs where org_id = ${orgId} and started_at > now() - interval '1 minute') >= 10
+        or (select count(*) from sync_runs where org_id = ${orgId} and started_at > now() - interval '1 minute') >= 30 as over`;
+  return r.over;
+}
+
 export async function failAnalysis(orgId: string, runId: string, error: string) {
   await db()`update analysis_runs set status = 'failed', finished_at = now(), error = ${error} where id = ${runId} and org_id = ${orgId}`;
 }

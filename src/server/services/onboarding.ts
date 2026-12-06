@@ -8,7 +8,7 @@ import { runAnalysis } from "./analysis";
 /** Creates the org once from questionnaire answers. Demo start seeds simulated data and runs analysis. */
 export async function completeOnboarding(userId: string, answers: OnboardingAnswers): Promise<Org> {
   const existing = await getOrgForUser(userId);
-  if (existing) return existing;
+  if (existing) return existing.org;
   const preset = presetProfile(answers.industry);
   const mapped = preset ? { profile: preset, source: "preset" } : await mapIndustryText(answers.industry);
   const org = await createOrg(userId, {

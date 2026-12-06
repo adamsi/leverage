@@ -190,6 +190,7 @@ test("data sources: CSV upload with mapping and preview", async () => {
   await page.locator('input[type="file"]').setInputFiles({ name: "ads-export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.getByRole("button", { name: "Check the file" }).click();
   await expect(page.getByText("Importing replaces 2 rows you already have for those months.")).toBeVisible();
+  await shot("import-preview", false);
   await page.getByRole("tab", { name: /From Gmail/ }).click();
   await expect(page.getByText(/Setup required|Connect Gmail|Find CSV/).first()).toBeVisible();
   await page.getByRole("tab", { name: /Upload a file/ }).click();
@@ -200,7 +201,14 @@ test("data sources: CSV upload with mapping and preview", async () => {
 test("settings: switch to professional services re-runs the analysis", async () => {
   await page.getByRole("link", { name: "Settings" }).first().click();
   await expect(page.getByRole("heading", { name: "Business profile" })).toBeVisible();
-  await shot("settings", false);
+  // Team: the owner is listed, and an invited email waits until that person signs in.
+  await expect(page.getByRole("heading", { name: "Team" })).toBeVisible();
+  await page.getByLabel("Email").fill("partner@example.com");
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByText("Invited · Editor")).toBeVisible();
+  const all = await page.request.get("/api/export/data");
+  expect(Object.keys(await all.json())).toEqual(expect.arrayContaining(["business", "opportunities", "sales_facts", "outcomes"]));
+  await shot("settings");
   await page.getByLabel("Industry profile").selectOption("professional_services");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved. Analysis re-run with the new settings.")).toBeVisible({ timeout: 60_000 });
@@ -255,7 +263,7 @@ test("every main page in Hebrew (default language)", async ({ browser }) => {
   await shot("results");
   await page.goto("/settings");
   await page.locator("h1").first().waitFor();
-  await shot("settings", false);
+  await shot("settings");
 
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },

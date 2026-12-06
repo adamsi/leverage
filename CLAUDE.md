@@ -10,7 +10,7 @@ This file is where cross-cutting facts for coding agents live. Keep it current: 
 
 Single Next.js 16 App Router app (TypeScript strict, Tailwind v4). Dependencies point inward:
 
-- `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`, `api/export/opportunities` (CSV, signed-in); `/` is the static landing page.
+- `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`, `api/export/opportunities` (CSV) and `api/export/data` (all of the business's rows as JSON), both signed-in; `/` is the static landing page.
 - `src/components/` presentational UI (own small kit in `ui.tsx` incl. `MoreDetails` disclosure, hand-written SVG/HTML charts in `charts.tsx`; landing in `landing/`). No business maths in components. UI rule: each section shows a short title + at most one short line; extra explanation goes behind `MoreDetails`.
 - `src/domain/` shared types, money (integer cents), status state machine, results maths, onboarding questions + schema.
 - `src/engine/` **pure** analysis: `runEngine(datasets, profile)` → metrics, findings, coverage. Analyzers: money (`ad-spend`, `ops-cost`), operations (`inventory`), customers (`retention`, `returns`), growth (`growth`). Each finding has a `kind` and a `headline` (main result in its own unit); `impact` (money) is all zero when it can't be estimated honestly — growth and returns never carry money, to avoid double counting. Industry profiles (`profiles.ts`) hold thresholds and assumptions. Never import server/AI/React here.
@@ -30,7 +30,7 @@ Hard rules: AI never produces numbers (guard rejects any number not in `finding.
 
 ## Persistence
 
-Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false` (Supabase transaction pooler :6543). Schema is `db/schema.sql` (CREATE ... IF NOT EXISTS only), applied by `scripts/db-apply.mts` in `vercel-build`, never at request time. Main tables: users, organizations, org_members, data_sources (kind simulated|upload|gmail per category), sync_runs, four fact tables, analysis_runs (result jsonb holds metrics + coverage), opportunities, opportunity_events, outcomes, narrations (AI cache).
+Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false` (Supabase transaction pooler :6543). Schema is `db/schema.sql` (only statements that are safe to re-run: `CREATE ... IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `ENABLE ROW LEVEL SECURITY`), applied by `scripts/db-apply.mts` in `vercel-build`, never at request time. Row-level security is on for every table with no policies: the app connects as the table owner (which bypasses it); any other database role sees nothing. Add the `ENABLE ROW LEVEL SECURITY` line for every new table. Main tables: users, organizations, org_members (role owner|editor|viewer), org_invites, data_sources (kind simulated|upload|gmail per category), sync_runs, four fact tables, analysis_runs (result jsonb holds metrics + coverage), opportunities, opportunity_events, outcomes, narrations (AI cache).
 
 ## Flows
 
@@ -38,6 +38,9 @@ Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false
 - Analysis (`services/analysis.ts`): load one data mode → engine → narrate in parallel (15 s timeout, cached) → `saveAnalysis`: one transaction under a per-org `pg_advisory_xact_lock` that upserts opportunities by key (status/outcomes kept), marks missing ones `detected=false` and closes the run. A run that started earlier than an already-saved one ends as "superseded" and changes nothing. Starting a run fails any run stuck in `running` for over 5 minutes. Run row always ends succeeded/failed; callers show a translated message, the real error is only logged and stored.
 - Imports: upload or Gmail attachment (4 MB) → same `previewImport`/`commitImport` → `importTable`. An import replaces the source's rows for the months in the file; the preview shows the months found and how many stored rows would be replaced. A file is a duplicate only if it was that source's latest successful import. Dates like `01/10/2026` are read day-first or month-first by looking at the whole column (`detectDayFirst`), defaulting to day-first in Hebrew. Real-mode orgs re-analyze after import.
 - Workflow: new → accepted → implemented (date) → monthly outcomes; reject/reopen; every change audited in opportunity_events. Dates in the future are rejected.
+- Results measure against `opportunities.impact_at_implementation` (the estimate on the day it was implemented; cleared on reopen), so later runs don't rewrite history.
+- Team: the owner invites by email (`org_invites`; no email is sent). On first sign-in with that verified email the person joins (`findMembership` in `auth.ts`). Every action checks the role from `requireContext()`: viewers read only; editors import, analyze and decide; only the owner changes settings, team, or deletes the business (`deleteOrg` cascades). A user belongs to one business.
+- Heavy actions (run analysis, demo reset, import) are refused when the business started 10 analyses or 30 imports in the last minute (`overLimit`).
 - Onboarding creates at most one org per user (`createOrg` locks on the user and returns the existing org).
 
 ## Observability and safety

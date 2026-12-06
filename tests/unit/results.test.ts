@@ -38,3 +38,14 @@ describe("summarizeResults", () => {
 
   it("handles no items", () => expect(summarizeResults([], now)).toEqual({ rows: [], totals: { expected: 0, actual: 0, monthlyRunRate: 0 } }));
 });
+
+describe("estimate at implementation", () => {
+  it("measures against the stored estimate, not the live one", () => {
+    const { rows, totals } = summarizeResults(
+      [{ id: "x", status: "implemented", impactMonthly: 900_000, impactAtImplementation: 100_000, implementedOn: "2026-10-15", outcomes: [] }],
+      now,
+    );
+    expect(rows[0].expected).toBe(300_000);
+    expect(totals.monthlyRunRate).toBe(100_000);
+  });
+});

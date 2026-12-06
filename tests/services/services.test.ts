@@ -5,8 +5,8 @@ import { importTable, syncSimulated } from "@/server/services/sources";
 import { recordOutcome, transition } from "@/server/services/workflow";
 import { getOpportunity, listOpportunities, listOutcomes } from "@/server/stores/opportunities";
 import { countRowsInMonths, loadDatasets } from "@/server/stores/data";
-import { createOrg, updateOrg } from "@/server/stores/org";
-import { saveAnalysis, startAnalysis } from "@/server/stores/analysis";
+import { addInvite, createOrg, deleteOrg, exportOrgData, getOrgForUser, joinInvitedOrg, listTeam, removeMember, updateOrg } from "@/server/stores/org";
+import { overLimit, saveAnalysis, startAnalysis } from "@/server/stores/analysis";
 import { parseFile, suggestMapping } from "@/integrations/file-import";
 import { count, FACT_TABLES, makeOrg, setupTestDb } from "./helpers";
 
@@ -232,5 +232,86 @@ describe("guards", () => {
     expect(await transition(org.id, userId, opp.id, "implement", { implementedOn: "2999-01-01" })).toMatchObject({ ok: false, error: { code: "date_in_future" } });
     expect(await transition(org.id, userId, opp.id, "implement", { implementedOn: "2026-09-15" })).toEqual({ ok: true });
     expect(await recordOutcome(org.id, userId, opp.id, { month: "2999-01", actualImpact: 1, note: null })).toMatchObject({ ok: false, error: { code: "date_in_future" } });
+  });
+});
+
+describe("results history", () => {
+  it("keeps the estimate from the day it was implemented, and clears it on reopen", async () => {
+    const { org, userId } = await makeOrg("a");
+    await syncSimulated(org);
+    await runAnalysis(org);
+    const opp = (await listOpportunities(org.id, "simulated")).find((o) => o.impactMonthly > 0)!;
+    expect(opp.impactAtImplementation).toBeNull();
+    await transition(org.id, userId, opp.id, "accept", {});
+    await transition(org.id, userId, opp.id, "implement", { implementedOn: "2026-09-15" });
+    // A later analysis changes the live estimate; the stored one must not move.
+    await db()`update opportunities set impact_monthly = impact_monthly + 12345 where id = ${opp.id}`;
+    const after = (await getOpportunity(org.id, opp.id))!;
+    expect(after.impactAtImplementation).toBe(opp.impactMonthly);
+    expect(after.impactMonthly).toBe(opp.impactMonthly + 12345);
+    await transition(org.id, userId, opp.id, "reopen", {});
+    expect((await getOpportunity(org.id, opp.id))!.impactAtImplementation).toBeNull();
+  });
+});
+
+describe("team", () => {
+  const newUser = async (email: string) => (await db()<{ id: string }[]>`insert into users (clerk_user_id, email) values (${`u_${email}`}, ${email}) returning id`)[0].id;
+
+  it("an invited email joins that business with the invited role, once", async () => {
+    const a = await makeOrg("a");
+    const b = await makeOrg("b");
+    await addInvite(a.org.id, "Dana@Example.com", "viewer");
+    expect((await listTeam(a.org.id)).invites).toEqual([{ email: "dana@example.com", role: "viewer" }]);
+    expect((await listTeam(b.org.id)).invites).toEqual([]);
+
+    const dana = await newUser("dana@example.com");
+    expect(await joinInvitedOrg(await newUser("other@example.com"), "other@example.com")).toBeNull();
+    expect(await joinInvitedOrg(dana, "dana@example.com")).toMatchObject({ org: { id: a.org.id }, role: "viewer" });
+    const team = await listTeam(a.org.id);
+    expect(team.invites).toEqual([]);
+    expect(team.members.map((m) => m.role)).toEqual(["owner", "viewer"]);
+    expect(await getOrgForUser(dana)).toMatchObject({ org: { id: a.org.id }, role: "viewer" });
+  });
+
+  it("members can be removed but the owner cannot, and only within the same business", async () => {
+    const a = await makeOrg("a");
+    const b = await makeOrg("b");
+    await addInvite(a.org.id, "ed@example.com", "editor");
+    const ed = await newUser("ed@example.com");
+    await joinInvitedOrg(ed, "ed@example.com");
+    await removeMember(b.org.id, ed); // wrong business: no effect
+    await removeMember(a.org.id, a.userId); // owner: no effect
+    expect((await listTeam(a.org.id)).members).toHaveLength(2);
+    await removeMember(a.org.id, ed);
+    expect(await getOrgForUser(ed)).toBeNull();
+    expect(await getOrgForUser(a.userId)).toMatchObject({ role: "owner" });
+  });
+});
+
+describe("account controls", () => {
+  it("export holds only this business, and deleting removes every row of it and nothing else", async () => {
+    const a = await makeOrg("a");
+    const b = await makeOrg("b");
+    for (const o of [a.org, b.org]) {
+      await syncSimulated(o);
+      await runAnalysis(o);
+    }
+    const data = await exportOrgData(a.org.id);
+    expect(data.opportunities).toHaveLength(6);
+    expect(Object.values(data).flat().every((r) => (r as { orgId: string }).orgId === a.org.id)).toBe(true);
+
+    await deleteOrg(a.org.id);
+    for (const t of ["data_sources", "sync_runs", ...FACT_TABLES, "analysis_runs", "opportunities", "org_members"]) expect(await count(t, a.org.id)).toBe(0);
+    expect(await getOrgForUser(a.userId)).toBeNull();
+    expect(await listOpportunities(b.org.id, "simulated")).toHaveLength(6);
+  });
+
+  it("the brake trips after ten analyses in a minute, per business", async () => {
+    const a = await makeOrg("a");
+    const b = await makeOrg("b");
+    expect(await overLimit(a.org.id)).toBe(false);
+    for (let i = 0; i < 10; i++) await startAnalysis(a.org.id, "simulated", "test");
+    expect(await overLimit(a.org.id)).toBe(true);
+    expect(await overLimit(b.org.id)).toBe(false);
   });
 });
