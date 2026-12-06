@@ -1,19 +1,14 @@
+import type { Dictionary } from "@/i18n/dictionaries";
 import { CountUp } from "./count-up";
 
-const kpis = [
-  { label: "Monthly revenue", value: 168229, prefix: "$" },
-  { label: "Operating profit", value: 10337, prefix: "$" },
-  { label: "Profit margin", value: 6.1, suffix: "%", decimals: 1 },
-];
-
 const MAX = 24547;
-// Each bar spans from → to (dollars); MAX sets the chart height.
+// Each bar spans from → to (whole currency units); MAX sets the chart height.
 const bridge = [
-  { label: "Profit today", value: "$10,337", from: 0, to: 10337, kind: "base" },
-  { label: "Ad budget", value: "+$3,672", from: 10337, to: 14009, kind: "step" },
-  { label: "Inventory", value: "+$7,905", from: 14009, to: 21914, kind: "step" },
-  { label: "Small orders", value: "+$2,633", from: 21914, to: 24547, kind: "step" },
-  { label: "Potential", value: "$24,547", from: 0, to: 24547, kind: "total" },
+  { key: "today", from: 0, to: 10337, kind: "base" },
+  { key: "ads", from: 10337, to: 14009, kind: "step" },
+  { key: "inventory", from: 14009, to: 21914, kind: "step" },
+  { key: "smallOrders", from: 21914, to: 24547, kind: "step" },
+  { key: "potential", from: 0, to: 24547, kind: "total" },
 ] as const;
 
 const barClass = {
@@ -23,18 +18,24 @@ const barClass = {
 };
 
 /** Hero product preview: an example business's KPIs and profit bridge. */
-export function ProductPreview() {
+export function ProductPreview({ t }: { t: Dictionary["landing"] }) {
+  const p = t.preview;
+  const kpis = [
+    { label: p.revenue, value: 168229, prefix: t.cur },
+    { label: p.profit, value: 10337, prefix: t.cur },
+    { label: p.margin, value: 6.1, suffix: "%", decimals: 1 },
+  ];
   return (
     <div className="rounded-[1.75rem] border border-white/15 bg-white/10 p-2 shadow-[0_40px_120px_-30px_rgb(10_108_244_/_0.6)] backdrop-blur-xl sm:p-3">
       <div className="rounded-[1.35rem] bg-card p-4 text-ink sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-display text-lg font-semibold">Example business</p>
-            <p className="text-sm text-muted">Online store · last 30 days</p>
+            <p className="font-display text-lg font-semibold">{p.business}</p>
+            <p className="text-sm text-muted">{p.context}</p>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold tracking-wide text-ink-soft uppercase ring-1 ring-line">
             <span className="h-2 w-2 rounded-full bg-estimate" aria-hidden="true" />
-            Simulated
+            {p.simulated}
           </span>
         </div>
 
@@ -48,26 +49,26 @@ export function ProductPreview() {
             </div>
           ))}
           <div className="rounded-2xl bg-brand-gradient p-4 text-white shadow-lift">
-            <dt className="text-sm text-white/85">Recoverable each month</dt>
+            <dt className="text-sm text-white/85">{p.recoverable}</dt>
             <dd className="mt-1 font-display text-2xl font-semibold sm:text-3xl">
-              <CountUp value={14210} prefix="$" />
+              <CountUp value={14210} prefix={t.cur} />
             </dd>
           </div>
         </dl>
 
         <figure data-reveal className="mt-6 rounded-2xl p-1 sm:p-2">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="font-display text-lg font-semibold">Profit bridge</span>
-            <span className="text-sm text-muted">Monthly operating profit, today → possible</span>
+            <span className="font-display text-lg font-semibold">{p.bridgeTitle}</span>
+            <span className="text-sm text-muted">{p.bridgeCaption}</span>
           </figcaption>
           <div className="mt-6 grid grid-cols-5 gap-2 sm:gap-5">
             {bridge.map((b, i) => (
-              <div key={b.label} className="flex flex-col">
+              <div key={b.key} className="flex flex-col">
                 <div className="relative h-44 sm:h-60">
                   {i > 0 && i < 4 && (
                     <span
                       aria-hidden="true"
-                      className="absolute -left-2 w-2 border-t border-dashed border-ink/30 sm:-left-5 sm:w-5"
+                      className="absolute -inset-s-2 w-2 border-t border-dashed border-ink/30 sm:-inset-s-5 sm:w-5"
                       style={{ bottom: `${(b.from / MAX) * 100}%` }}
                     />
                   )}
@@ -83,12 +84,12 @@ export function ProductPreview() {
                       className={`num lv-fade absolute -top-6 left-1/2 -translate-x-1/2 text-[0.7rem] font-semibold whitespace-nowrap sm:text-sm ${b.kind === "step" ? "text-good" : "text-ink"}`}
                       style={{ "--d": `${i * 180 + 500}ms` } as React.CSSProperties}
                     >
-                      {b.value}
+                      <bdi dir="ltr">{b.kind === "step" ? t.money(b.to - b.from, true) : t.money(b.to)}</bdi>
                     </span>
                   </div>
                 </div>
                 <span className="mt-2 border-t border-line pt-2 text-center text-[0.7rem] leading-tight text-ink-soft sm:text-sm">
-                  {b.label}
+                  {p.bars[b.key]}
                 </span>
               </div>
             ))}

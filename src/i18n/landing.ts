@@ -22,10 +22,9 @@ const en = {
   hero: {
     title: "Your business is leaking profit.",
     titleAccent: "Leverage finds it.",
-    lead: "We connect your sales, marketing, inventory and finance numbers, show where money slips away, and tell you how much you can win back every month.",
+    lead: "See where your business loses money, and how much you can win back each month.",
     cta: "Find my hidden profit",
     secondary: "See how it works",
-    note: "Try it on demo data first. No setup needed.",
   },
   preview: {
     business: "Example business",
@@ -49,17 +48,17 @@ const en = {
     eyebrow: "How it works",
     title: "From scattered files to money back, in four steps.",
     steps: [
-      { title: "Connect", body: "Start with demo data, upload CSV or Excel exports, or pull attachments straight from Gmail." },
-      { title: "Analyze", body: "Clear rules and calculations run across your sales, marketing, inventory and finance together." },
-      { title: "Act", body: "Accept an opportunity, follow the steps to put it in place, and track it as you go." },
-      { title: "Verify", body: "See what each change really earned. Estimated and verified results always stay separate." },
+      { title: "Connect", body: "Demo data, CSV or Excel files, or Gmail." },
+      { title: "Analyze", body: "Sales, ads, stock and finance, side by side." },
+      { title: "Act", body: "Accept a fix and follow the steps." },
+      { title: "Verify", body: "See what each change really earned." },
     ],
   },
   why: {
     eyebrow: "Why losses stay hidden",
     title: "Each system looks fine.",
     titleAccent: "Together, they don’t.",
-    body: "Your ad dashboard shows sales. Your store shows orders. Your stock sheet and your books each tell part of the story. Losses live in the gaps between them, and nobody has time to join them up by hand. Leverage does it for you.",
+    body: "Losses hide in the gaps between your systems. Leverage joins them up.",
     silos: {
       sales: { name: "Sales", note: "Shopify, POS" },
       marketing: { name: "Marketing", note: "Meta, Google Ads" },
@@ -71,7 +70,8 @@ const en = {
     insight: {
       eyebrow: "Example insight",
       title: "The ad channel with a 4x return that actually loses money.",
-      body: `On the ad dashboard, every ${usd(1)} spent brings ${usd(4)} in sales. But many of those orders come back, and the products cost money to make and ship. Only when sales, returns and costs sit side by side does the real result show up.`,
+      more: "More details",
+      body: `On the ad dashboard, every ${usd(1)} brings ${usd(4)} in sales. But many orders come back, and products cost money to make and ship. Put side by side, the channel loses money.`,
       rows: ["Sales from ads (4.0x ROAS)", "Returned orders", "Product and shipping cost", "Ad spend"],
       total: "Real result each month",
     },
@@ -102,31 +102,31 @@ const en = {
   trust: {
     eyebrow: "Trust",
     title: "AI never invents numbers.",
-    body: "Money decisions need numbers you can stand behind. So the math is done by plain calculations, and AI is only allowed to explain it.",
+    body: "Plain calculations do the math. AI only explains it.",
     quote: ["“Moving ", " from your weakest campaign to your best one should add about ", " profit a month.”"],
     check: "2 of 2 numbers match the calculation",
     items: [
       {
         title: "Every figure is calculated",
-        body: "Each number comes from a calculation on your own data, and you can trace where it came from.",
+        body: "Every number traces back to your own data.",
       },
       {
         title: "AI writes words, not numbers",
-        body: "AI only writes the explanation. Every number in it is checked against the calculation, one by one.",
+        body: "Each number in the text is checked against the math.",
       },
       {
         title: "Demo data is labelled",
-        body: "Anything built on sample data carries a clear “Simulated” label, everywhere it appears.",
+        body: "Sample data is always marked “Simulated”.",
       },
       {
         title: "Estimates stay estimates",
-        body: "Expected gains and verified results are kept apart, so you always know what is real money.",
+        body: "Expected and verified gains never mix.",
       },
     ],
   },
   cta: {
     title: "Find out how much profit you could keep.",
-    body: "Start with demo data in a minute, then bring in your own files when you’re ready.",
+    body: "Start with demo data. It takes a minute.",
   },
 };
 
@@ -146,10 +146,9 @@ const he: typeof en = {
   hero: {
     title: "הרווח של העסק שלך דולף.",
     titleAccent: "Leverage מוצא איפה.",
-    lead: "אנחנו מחברים את נתוני המכירות, השיווק, המלאי והכספים שלך, מראים איפה הכסף בורח, ואומרים לך כמה אפשר להחזיר בכל חודש.",
+    lead: "רואים איפה העסק מפסיד כסף, וכמה אפשר להחזיר בכל חודש.",
     cta: "לגלות את הרווח החבוי",
     secondary: "איך זה עובד",
-    note: "אפשר להתחיל עם נתוני הדגמה. בלי שום הגדרות.",
   },
   preview: {
     business: "עסק לדוגמה",
@@ -173,17 +172,17 @@ const he: typeof en = {
     eyebrow: "איך זה עובד",
     title: "מקבצים מפוזרים לכסף שחוזר לעסק, בארבעה צעדים.",
     steps: [
-      { title: "מתחברים", body: "מתחילים עם נתוני הדגמה, מעלים קובצי CSV או Excel, או מושכים קבצים מצורפים ישר מ־Gmail." },
-      { title: "מנתחים", body: "חוקים וחישובים ברורים עוברים על המכירות, השיווק, המלאי והכספים שלך – הכול יחד." },
-      { title: "פועלים", body: "מאשרים הזדמנות, עוברים צעד אחר צעד על היישום שלה, ועוקבים אחרי ההתקדמות." },
-      { title: "מוודאים", body: "רואים כמה כל שינוי הכניס בפועל. הערכות ותוצאות מאומתות תמיד נשמרות בנפרד." },
+      { title: "מתחברים", body: "נתוני הדגמה, קובצי CSV או Excel, או Gmail." },
+      { title: "מנתחים", body: "מכירות, פרסום, מלאי וכספים – יחד." },
+      { title: "פועלים", body: "מאשרים הזדמנות ומיישמים צעד אחר צעד." },
+      { title: "מוודאים", body: "רואים כמה כל שינוי הרוויח בפועל." },
     ],
   },
   why: {
     eyebrow: "למה ההפסדים נשארים מוסתרים",
     title: "כל מערכת נראית בסדר.",
     titleAccent: "ביחד\u00a0– ממש\u00a0לא.",
-    body: "לוח הבקרה של הפרסום מראה מכירות. החנות מראה הזמנות. גיליון המלאי והנהלת החשבונות מספרים כל אחד רק חלק מהסיפור. ההפסדים מסתתרים בפערים ביניהם, ולאף אחד אין זמן לחבר את הכול ידנית. Leverage עושה את זה בשבילך.",
+    body: "ההפסדים מסתתרים בפערים בין המערכות. Leverage מחבר ביניהן.",
     silos: {
       sales: { name: "מכירות", note: "Shopify, קופה" },
       marketing: { name: "שיווק", note: "Meta, Google Ads" },
@@ -195,8 +194,9 @@ const he: typeof en = {
     insight: {
       eyebrow: "דוגמה לתובנה",
       title: "ערוץ הפרסום שמחזיר פי 4 – ובפועל מפסיד כסף.",
-      body: `בלוח הבקרה של הפרסום, כל ${ils(1)} שמושקע מביא ${ils(4)} במכירות. אבל הרבה מההזמנות האלה חוזרות, וגם ייצור המוצרים והמשלוח עולים כסף. רק כשהמכירות, ההחזרות והעלויות עומדות זו לצד זו, התוצאה האמיתית מתגלה.`,
-      rows: ["מכירות מפרסום (החזר של פי 4)", "הזמנות שהוחזרו", "עלות מוצרים ומשלוח", "הוצאות פרסום"],
+      more: "פרטים נוספים",
+      body: `בלוח הבקרה של הפרסום, כל ${ils(1)} מביא ${ils(4)} במכירות. אבל הרבה הזמנות חוזרות, וגם המוצרים והמשלוח עולים כסף. כשמסתכלים על הכול יחד, הערוץ מפסיד.`,
+      rows: ["מכירות מפרסום (פי 4)", "הזמנות שהוחזרו", "עלות מוצרים ומשלוח", "הוצאות פרסום"],
       total: "התוצאה האמיתית בכל חודש",
     },
   },
@@ -226,31 +226,31 @@ const he: typeof en = {
   trust: {
     eyebrow: "אמינות",
     title: "ה־AI אף פעם לא ממציא מספרים.",
-    body: "החלטות על כסף צריכות מספרים שאפשר לסמוך עליהם. לכן את החישובים עושות נוסחאות פשוטות, וה־AI רק מסביר אותם.",
+    body: "את החישובים עושות נוסחאות פשוטות. ה־AI רק מסביר.",
     quote: ['"העברה של ', " מהקמפיין החלש ביותר לחזק ביותר צפויה להוסיף כ־", ' רווח בחודש."'],
     check: "2 מתוך 2 מספרים תואמים לחישוב",
     items: [
       {
         title: "כל מספר מחושב",
-        body: "כל מספר מגיע מחישוב על הנתונים שלך, ואפשר לראות בדיוק מאיפה הוא הגיע.",
+        body: "כל מספר מגיע מהנתונים שלך, ואפשר לבדוק מאיפה.",
       },
       {
         title: "ה־AI כותב מילים, לא מספרים",
-        body: "ה־AI רק מנסח את ההסבר. כל מספר בו נבדק מול החישוב, אחד אחד.",
+        body: "כל מספר בטקסט נבדק מול החישוב.",
       },
       {
         title: "נתוני הדגמה מסומנים",
-        body: 'כל מה שמבוסס על נתונים לדוגמה מקבל תווית "נתוני הדגמה" ברורה, בכל מקום שהוא מופיע.',
+        body: 'נתונים לדוגמה תמיד מסומנים "נתוני הדגמה".',
       },
       {
         title: "הערכה נשארת הערכה",
-        body: "רווח צפוי ותוצאות מאומתות נשמרים בנפרד, כך שתמיד ברור מה כסף אמיתי.",
+        body: "רווח צפוי ורווח מאומת לא מתערבבים.",
       },
     ],
   },
   cta: {
     title: "בואו לגלות כמה רווח אפשר להשאיר בעסק.",
-    body: "מתחילים עם נתוני הדגמה תוך דקה, ומעלים את הקבצים שלך כשנוח לך.",
+    body: "מתחילים עם נתוני הדגמה. זה לוקח דקה.",
   },
 };
 
