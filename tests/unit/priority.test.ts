@@ -82,6 +82,11 @@ describe("Priority rows → facts", () => {
     expect(inventory.map((r) => r.purchasedUnits)).toEqual([0, 0, 0, 50, 0, 0]);
   });
 
+  it("caps an absurd stock balance at what the database can hold", () => {
+    const { inventory } = buildFacts({ sales: [], purchases: [], parts, balances: [{ PARTNAME: "LAMP", TBALANCE: 9_132_539_577 }] }, "2026-11");
+    expect(inventory.at(-1)?.onHandUnits).toBe(2_147_483_647);
+  });
+
   it("counts supplier invoices for non-stock items as costs, by ledger account", () => {
     const { finance } = buildFacts(
       {

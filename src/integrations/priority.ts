@@ -208,7 +208,8 @@ export function buildFacts(rows: PriorityRows, lastMonth: string): { sales: Sale
     skus.add(b.PARTNAME);
     add(onHand, b.PARTNAME, b.TBALANCE);
   }
-  const whole = (n: number | undefined) => Math.max(0, Math.round(n ?? 0));
+  // Capped at what the database's whole-number columns hold, so one absurd balance can't fail the sync.
+  const whole = (n: number | undefined) => Math.min(2_147_483_647, Math.max(0, Math.round(n ?? 0)));
   const inventory: InventoryFact[] = [...skus].flatMap((sku) => {
     const p = parts.get(sku);
     const units = sold.get(sku) ?? 0;
