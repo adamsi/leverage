@@ -69,7 +69,7 @@ Everything fits the Hobby plan: there are no background jobs or queues. An analy
 
 Note: Vercel's Hobby plan is for personal, non-commercial use. A paid launch needs the Pro plan.
 
-Hobby also only builds pushes whose **commit author is the Vercel account owner** (Hobby has no team members). Commits authored by anyone else fail within seconds with "Deployment has failed". Author commits with the email linked to your Vercel account (`git config user.email`), or redeploy from the Vercel dashboard.
+Environment variables must be enabled for every environment you deploy. If they are set for **Production** only, Preview deployments (pushes to any branch other than `main`) fail within seconds, because the build's first step (`db-apply`) has no `DB_URL`. Either deploy by merging into `main`, or also tick **Preview** for the variables in Vercel (previews then share the production database).
 
 ### Clerk (production)
 
