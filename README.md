@@ -69,6 +69,8 @@ Everything fits the Hobby plan: there are no background jobs or queues. An analy
 
 Note: Vercel's Hobby plan is for personal, non-commercial use. A paid launch needs the Pro plan.
 
+Hobby also only builds pushes whose **commit author is the Vercel account owner** (Hobby has no team members). Commits authored by anyone else fail within seconds with "Deployment has failed". Author commits with the email linked to your Vercel account (`git config user.email`), or redeploy from the Vercel dashboard.
+
 ### Clerk (production)
 
 1. In the Clerk dashboard, create a **production instance**, add your domain, and copy the production keys into Vercel.
