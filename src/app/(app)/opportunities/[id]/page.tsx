@@ -61,11 +61,19 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
         </Card>
       </header>
 
-      <Card className="border-brand/30">
-        <h2 className="text-2xl font-semibold">{d.whatToDo}</h2>
-        <p className="mt-2 text-lg text-ink-soft">{n.recommendedAction}</p>
-        <p className="mt-3 text-sm text-muted"><strong className="text-ink-soft">{d.riskLabel(level(o.riskLevel))}</strong> {msg(f.risk.reason)}</p>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="border-brand/30">
+          <h2 className="text-2xl font-semibold">{d.whatToDo}</h2>
+          <p className="mt-2 text-lg text-ink-soft">{n.recommendedAction}</p>
+          <p className="mt-3 text-sm text-muted"><strong className="text-ink-soft">{d.riskLabel(level(o.riskLevel))}</strong> {msg(f.risk.reason)}</p>
+        </Card>
+        <Card>
+          <h2 className="text-2xl font-semibold">{d.why}</h2>
+          <p className="mt-2 text-lg text-ink-soft">{n.rootCause}</p>
+          <p className="mt-3 text-sm text-muted">{d.areas} {f.areas.map((a) => msg({ key: `area.${a}` })).join(" · ")}</p>
+          <p className="mt-2 text-sm text-muted">{n.source === "ai" ? d.aiExplained : d.templateExplained}</p>
+        </Card>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -124,12 +132,6 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
           <span aria-hidden className="transition group-open:rotate-180">⌄</span>
         </summary>
         <div className="space-y-6 px-3 pb-3 sm:px-4">
-        <Card>
-          <h2 className="text-xl font-semibold">{d.why}</h2>
-          <p className="mt-2 text-ink-soft">{n.rootCause}</p>
-          <p className="mt-3 text-sm text-muted">{d.areas} {f.areas.map((a) => msg({ key: `area.${a}` })).join(" · ")}</p>
-          <p className="mt-2 text-sm text-muted">{n.source === "ai" ? d.aiExplained : d.templateExplained}</p>
-        </Card>
       <Card>
         <h2 className="text-2xl font-semibold">{msg(f.chart.title)}</h2>
         <div className="mt-5"><BarList points={f.chart.points} currency={cur} locale={locale} /></div>

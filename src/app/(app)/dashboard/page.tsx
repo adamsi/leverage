@@ -79,7 +79,8 @@ export default async function DashboardPage() {
           />
         </Card>
         <Card className="min-w-0 xl:col-span-2">
-          <h2 className="mb-4 text-2xl font-semibold">{d.trendTitle}</h2>
+          <h2 className="text-2xl font-semibold">{d.trendTitle}</h2>
+          <p className="mb-4 text-muted">{d.trendBody}</p>
           <TrendChart trend={m.trend} currency={org.currency} locale={locale} />
         </Card>
       </div>

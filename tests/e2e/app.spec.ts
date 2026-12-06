@@ -28,8 +28,10 @@ test.beforeAll(async ({ browser }) => {
   await setLang("en");
 });
 
-const shot = (name: string, fullPage = true) =>
-  page.screenshot({ path: `${SHOTS}/${lang === "he" ? "" : "en/"}${name}.png`, fullPage });
+const shot = async (name: string, fullPage = true) => {
+  await page.evaluate(() => window.scrollTo(0, 0)); // sticky sidebar renders where the page was scrolled
+  await page.screenshot({ path: `${SHOTS}/${lang === "he" ? "" : "en/"}${name}.png`, fullPage });
+};
 
 test("Hebrew is the default and the toggle switches to English", async ({ browser }) => {
   const ctx = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });

@@ -6,7 +6,7 @@ import { ConfidenceChip, RiskChip, SimulatedBadge } from "./chips";
 import { OpportunityHeadline } from "./opportunity-headline";
 import { Chip, cx } from "./ui";
 
-/** Short by design: title, main result, one-line problem. Everything else is on the detail page. */
+/** Title, main result, the problem and (in the full list) what to do. Reasons and numbers are on the detail page. */
 export function OpportunityCard({ o, compact = false }: { o: Opportunity; compact?: boolean }) {
   const { locale, t } = useI18n();
   const n = o.narrative[locale];
@@ -29,6 +29,12 @@ export function OpportunityCard({ o, compact = false }: { o: Opportunity; compac
       <h3 className="text-xl font-semibold leading-snug [overflow-wrap:anywhere] group-hover:text-brand sm:text-2xl">{n.title}</h3>
       <OpportunityHeadline o={o} locale={locale} />
       <p className="text-ink-soft [overflow-wrap:anywhere]">{n.problem}</p>
+      {!compact && (
+        <p className="text-ink-soft [overflow-wrap:anywhere]">
+          <strong className="font-semibold text-ink">{c.detail.whatToDo}: </strong>
+          {n.recommendedAction}
+        </p>
+      )}
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {!compact && <RiskChip level={o.riskLevel} />}
         {!compact && <ConfidenceChip level={o.confidenceLevel} />}
