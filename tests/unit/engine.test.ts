@@ -14,23 +14,45 @@ const resultOf = (f: Finding, labelStart: string): Calculation => f.calculations
 describe("engine golden results (retail, seed 42, ending 2026-11)", () => {
   const result = runEngine(retailData(), retail);
 
-  it("finds exactly the three planted opportunities", () => {
-    expect(result.findings.map((f) => f.key)).toEqual(["ad_spend:Meta Ads", "inventory:portfolio", "ops_cost:small_orders"]);
-    expect(result.coverage.map((c) => c.status)).toEqual(["finding", "finding", "finding"]);
+  it("finds exactly the six planted opportunities (three money, three non-money)", () => {
+    expect(result.findings.map((f) => f.key)).toEqual([
+      "ad_spend:Meta Ads",
+      "inventory:portfolio",
+      "ops_cost:small_orders",
+      "retention:repeat_share",
+      "growth:Apparel",
+      "returns:Footwear",
+    ]);
+    expect(result.coverage.every((c) => c.status === "finding")).toBe(true);
+    expect(result.findings.map((f) => f.kind)).toEqual(["money", "operations", "money", "customers", "growth", "customers"]);
+  });
+
+  it("non-money opportunities lead with their own unit and carry no money estimate", () => {
+    for (const a of ["growth", "returns"] as const) {
+      const f = byAnalyzer(result.findings, a)!;
+      expect(f.headline.unit).toBe("percent");
+      expect(f.impact).toEqual({ monthly: 0, low: 0, high: 0 });
+    }
+    expect(byAnalyzer(result.findings, "growth")!.headline.value).toBeCloseTo(0.2703, 3);
+    expect(byAnalyzer(result.findings, "returns")!.headline.value).toBeCloseTo(0.2387, 3);
+    expect(byAnalyzer(result.findings, "retention")!.headline.value).toBeCloseTo(0.0745, 3);
   });
 
   it("produces exact impact numbers (change these only on purpose)", () => {
     const impacts = Object.fromEntries(result.findings.map((f) => [f.analyzer, f.impact]));
     expect(impacts).toEqual({
-      ad_spend: { monthly: 367176, low: 270674, high: 463678 },
+      ad_spend: { monthly: 500064, low: 395724, high: 604404 },
       inventory: { monthly: 790486, low: 293829, high: 937400 },
-      ops_cost: { monthly: 263286, low: 236642, high: 281049 },
+      ops_cost: { monthly: 303356, low: 281231, high: 318105 },
+      retention: { monthly: 213282, low: 127969, high: 298595 },
+      growth: { monthly: 0, low: 0, high: 0 },
+      returns: { monthly: 0, low: 0, high: 0 },
     });
   });
 
   it("produces exact overview metrics", () => {
-    expect(result.metrics).toMatchObject({ month: "2026-11", revenue: 16822890, operatingProfit: 1033747 });
-    expect(result.metrics.previous).toMatchObject({ revenue: 16098100, operatingProfit: 848405 });
+    expect(result.metrics).toMatchObject({ month: "2026-11", revenue: 18551991, operatingProfit: 1257166 });
+    expect(result.metrics.previous).toMatchObject({ revenue: 17597573, operatingProfit: 1041922 });
     expect(result.metrics.trend).toHaveLength(12);
   });
 
@@ -41,8 +63,10 @@ describe("engine golden results (retail, seed 42, ending 2026-11)", () => {
       expect(f.limitations.length).toBeGreaterThanOrEqual(1);
       expect(f.impact.low).toBeLessThanOrEqual(f.impact.monthly);
       expect(f.impact.monthly).toBeLessThanOrEqual(f.impact.high);
-      expect(f.calculations.at(-1)!.result.value).toBe(f.impact.monthly);
-      expect((f.facts.impact as { value: number }).value).toBe(f.impact.monthly);
+      if (f.impact.monthly > 0) {
+        expect(f.calculations.at(-1)!.result.value).toBe(f.impact.monthly);
+        expect((f.facts.impact as { value: number }).value).toBe(f.impact.monthly);
+      }
     }
   });
 
@@ -71,6 +95,12 @@ describe("engine golden results (retail, seed 42, ending 2026-11)", () => {
     expect(h + Math.round(lost * share)).toBe(f.impact.monthly);
   });
 
+  it("retention: lost repeat orders × share won back × profit per order = impact", () => {
+    const f = byAnalyzer(result.findings, "retention")!;
+    const [lost, share, perOrder] = f.calculations.at(-1)!.inputs.map((i) => i.value);
+    expect(Math.round(lost * share * perOrder)).toBe(f.impact.monthly);
+  });
+
   it("ops_cost: kept × fee − lost × profit per order ≈ impact (within rounding of whole orders)", () => {
     const f = byAnalyzer(result.findings, "ops_cost")!;
     const [kept, fee, lost, profitPerOrder] = f.calculations.at(-1)!.inputs.map((i) => i.value);
@@ -87,7 +117,7 @@ describe("professional services profile", () => {
     expect(inv.status).toBe("not_applicable");
     expect(renderMsg(inv.reason, "en", "USD")).toMatch(/professional services/);
     expect(renderMsg(inv.reason, "he", "ILS")).toMatch(/שירותים מקצועיים/);
-    expect(result.findings.map((f) => f.key)).toEqual(["ad_spend:LinkedIn Ads", "ops_cost:small_orders"]);
+    expect(result.findings.map((f) => f.key)).toEqual(["ad_spend:LinkedIn Ads", "ops_cost:small_orders", "retention:repeat_share", "growth:Advisory"]);
   });
 
   it("even with inventory rows present, inventory stays not applicable", () => {

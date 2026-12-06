@@ -70,7 +70,7 @@ export async function narrate(
         {
           role: "system",
           content:
-            "You explain profit opportunities to small-business owners in plain, friendly language. " +
+            "You explain business opportunities (growth, customers, operations or money) to small-business owners in plain, friendly language. Keep each field short. " +
             "Rules: use ONLY numbers that appear in FACTS, formatted exactly as given (money in " + ctx.currency + "). " +
             "Never calculate, estimate or invent a number. If unsure, leave numbers out. " +
             (locale === "he" ? "Write everything in natural, fluent Hebrew (עברית) for an Israeli business owner. " : "Write in English. ") +

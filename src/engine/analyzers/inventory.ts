@@ -64,6 +64,8 @@ export function analyzeInventory(d: Datasets, p: IndustryProfile): AnalyzerOutco
     analyzer: "inventory",
     subject: "portfolio",
     areas: ["inventory", "sales", "finance"],
+    kind: "operations",
+    headline: cv(m("out.monthlyImpact"), impact.monthly, "money"),
     impact,
     calculations: [
       {

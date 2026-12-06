@@ -63,6 +63,8 @@ export function analyzeOpsCost(d: Datasets, p: IndustryProfile): AnalyzerOutcome
     analyzer: "ops_cost",
     subject: "small_orders",
     areas: ["operations", "finance", "sales", "customers"],
+    kind: "money",
+    headline: cv(m("out.monthlyImpact"), impact.monthly, "money"),
     impact,
     calculations: [
       {

@@ -37,16 +37,16 @@ describe("simulated sync", () => {
 });
 
 describe("analysis and workflow", () => {
-  it("finds 3 opportunities with template narratives when AI is off", async () => {
+  it("finds 6 opportunities with template narratives when AI is off", async () => {
     const { org } = await makeOrg("a");
     await updateOrg(org.id, { aiEnabled: false });
     await syncSimulated(org);
-    expect(await runAnalysis({ ...org, aiEnabled: false })).toEqual({ ok: true, findings: 3 });
+    expect(await runAnalysis({ ...org, aiEnabled: false })).toEqual({ ok: true, findings: 6 });
     const opps = await listOpportunities(org.id, "simulated");
-    expect(opps.map((o) => o.analyzer).sort()).toEqual(["ad_spend", "inventory", "ops_cost"]);
+    expect(opps.map((o) => o.analyzer).sort()).toEqual(["ad_spend", "growth", "inventory", "ops_cost", "retention", "returns"]);
     expect(opps.every((o) => o.narrative.he.source === "template" && o.narrative.en.source === "template" && o.status === "new" && o.detected)).toBe(true);
     const [run] = await db()<{ status: string; findingsCount: number }[]>`select status, findings_count from analysis_runs where org_id = ${org.id}`;
-    expect(run).toEqual({ status: "succeeded", findingsCount: 3 });
+    expect(run).toEqual({ status: "succeeded", findingsCount: 6 });
   });
 
   it("re-running analysis keeps status, implementation date and outcomes (AC7)", async () => {
@@ -62,9 +62,9 @@ describe("analysis and workflow", () => {
     expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-09", actualImpact: 150_000, note: "first month" })).toEqual({ ok: true });
     expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-10", actualImpact: 210_000, note: null })).toEqual({ ok: true });
 
-    expect(await runAnalysis(org)).toEqual({ ok: true, findings: 3 });
+    expect(await runAnalysis(org)).toEqual({ ok: true, findings: 6 });
     const after = await listOpportunities(org.id, "simulated");
-    expect(after).toHaveLength(3);
+    expect(after).toHaveLength(6);
     const same = after.find((o) => o.id === opp.id)!;
     expect(same).toMatchObject({ status: "implemented", implementedOn: "2026-09-15", detected: true });
     expect((await listOutcomes(org.id, opp.id)).map((o) => [o.month, o.actualImpact])).toEqual([

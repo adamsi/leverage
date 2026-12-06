@@ -37,6 +37,27 @@ export function templateNarrative(f: Finding, currency: string, locale: Locale =
           rootCause: "משלוח, טיפול ועמלות סליקה עולים כמעט אותו דבר בהזמנה קטנה ובגדולה, ולכן הם אוכלים את רוב הרווח של הזמנה קטנה.",
           recommendedAction: `להוסיף ${s("proposed_fee_name")} של ${v("proposed_fee")}, או סכום הזמנה מינימלי, ולנסות את זה קודם על חלק מהתנועה.`,
         };
+      case "retention":
+        return {
+          title: "להחזיר לקוחות שהפסיקו לחזור",
+          problem: `שיעור ההזמנות מלקוחות חוזרים ירד מ-${v("share_before")} ל-${v("share_now")}.`,
+          rootCause: "פחות לקוחות חוזרים לקנות שוב, אז כל מכירה תלויה יותר בפרסום ללקוחות חדשים.",
+          recommendedAction: "לשלוח מייל או הטבה ללקוחות שלא קנו לאחרונה, ולבדוק מה גרם להם להפסיק.",
+        };
+      case "growth":
+        return {
+          title: `להשקיע ב-${s("category")}, שצומחת מהר`,
+          problem: `ההכנסות מ-${s("category")} עלו ב-${v("growth")} בשלושת החודשים האחרונים.`,
+          rootCause: `הקטגוריה רווחית (שולי רווח ${v("margin")}) וצומחת מהר משאר העסק.`,
+          recommendedAction: "להוסיף לה מלאי, תקציב פרסום ומקום בולט באתר או בחנות, בהדרגה.",
+        };
+      case "returns":
+        return {
+          title: `להוריד את ההחזרות ב-${s("category")}`,
+          problem: `${v("return_rate")} מההכנסות מ-${s("category")} חוזרות, פי ${v("ratio").replace("x", "")} משאר הקטגוריות.`,
+          rootCause: "החזרות גבוהות בקטגוריה אחת מעידות בדרך כלל על בעיית מוצר, מידות או תיאור.",
+          recommendedAction: "לבדוק סיבות החזרה וביקורות, ולשפר מדריך מידות, תמונות ותיאורים.",
+        };
     }
 
   switch (f.analyzer) {
@@ -62,6 +83,27 @@ export function templateNarrative(f: Finding, currency: string, locale: Locale =
         problem: `${cap(s("segment"))} earn a ${v("small_margin")} margin versus ${v("regular_margin")} on everything else. Each one leaves ${v("profit_per_small")} after costs.`,
         rootCause: "Shipping, handling and payment fees cost about the same for a small order as a large one, so they eat most of a small order's profit.",
         recommendedAction: `Add a ${s("proposed_fee_name")} of ${v("proposed_fee")}, or a minimum order value, and test it on part of your traffic first.`,
+      };
+    case "retention":
+      return {
+        title: "Win back customers who stopped returning",
+        problem: `Orders from returning customers fell from ${v("share_before")} to ${v("share_now")}.`,
+        rootCause: "Fewer customers come back, so each sale depends more on paid ads for new customers.",
+        recommendedAction: "Send a win-back email or offer to customers who haven't bought lately, and ask why they stopped.",
+      };
+    case "growth":
+      return {
+        title: `Invest in fast-growing ${s("category")}`,
+        problem: `${s("category")} revenue grew ${v("growth")} in the last 3 months.`,
+        rootCause: `It's profitable (${v("margin")} gross margin) and growing faster than the rest of the business.`,
+        recommendedAction: "Give it more stock, ad budget and a prominent spot in your store, in steps.",
+      };
+    case "returns":
+      return {
+        title: `Cut returns in ${s("category")}`,
+        problem: `${v("return_rate")} of ${s("category")} revenue comes back, ${v("ratio")} the rate of other categories.`,
+        rootCause: "High returns in one category usually point to a product, sizing or description problem.",
+        recommendedAction: "Check return reasons and reviews, then improve size guides, photos and descriptions.",
       };
   }
 }

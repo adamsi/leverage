@@ -6,7 +6,9 @@ import type { ProfileId } from "@/engine/profiles";
  * It embeds realistic patterns the analyzers should find by their rules:
  *  - one paid channel with a good-looking ROAS but heavy returns and discounts (loses money),
  *  - overstock in slow categories and stockouts on a few best sellers (retail only),
- *  - small orders that cost more to serve than they earn.
+ *  - small orders that cost more to serve than they earn,
+ *  - fewer orders from returning customers in the last 3 months,
+ *  - one fast-growing category, and (retail) one category with about twice the returns.
  */
 
 function prng(seed: number) {
@@ -40,6 +42,8 @@ interface Preset {
   overheads: { category: string; amount: number }[];
   paymentFeeRate: number;
   inventory: boolean;
+  growthCategory: string; // grows ~5% a month (growth opportunity)
+  highReturnCategory: string | null; // returned about twice as often (returns opportunity)
 }
 
 const PRESETS: Record<ProfileId, Preset> = {
@@ -65,6 +69,8 @@ const PRESETS: Record<ProfileId, Preset> = {
     ],
     paymentFeeRate: 0.029,
     inventory: true,
+    growthCategory: "Apparel",
+    highReturnCategory: "Footwear",
   },
   professional_services: {
     monthlyOrders: 120,
@@ -88,6 +94,8 @@ const PRESETS: Record<ProfileId, Preset> = {
     ],
     paymentFeeRate: 0.025,
     inventory: false,
+    growthCategory: "Advisory",
+    highReturnCategory: null,
   },
 };
 
@@ -121,16 +129,20 @@ export function generateSimulated(profileId: ProfileId, seed: number, endMonth: 
       p.categories.forEach((category, ci) => {
         for (const size of ["small", "regular"] as const) {
           const share = size === "small" ? p.smallShare : 1 - p.smallShare;
-          const orders = Math.max(0, Math.round(p.monthlyOrders * season * ch.orderShare * (catWeights[ci] / catTotal) * share * noise(0.06)));
+          const trend = category === p.growthCategory ? 1 + 0.05 * i : 1;
+          const orders = Math.max(0, Math.round(p.monthlyOrders * season * trend * ch.orderShare * (catWeights[ci] / catTotal) * share * noise(0.06)));
           const avg = size === "small" ? p.smallAvg : p.regularAvg;
           const gross = Math.round(orders * avg * noise(0.05));
           const discounts = Math.round(gross * ch.discountRate * noise(0.1));
-          const returnsAmount = Math.round(gross * ch.returnRate * noise(0.1));
-          const returnedOrders = Math.round(orders * ch.returnRate * noise(0.1));
+          const returnBoost = category === p.highReturnCategory ? 2 : 1;
+          const returnsAmount = Math.round(gross * ch.returnRate * returnBoost * noise(0.1));
+          const returnedOrders = Math.round(orders * ch.returnRate * returnBoost * noise(0.1));
           // Half of returned goods go back on the shelf, so product cost falls by half the return share.
           const cogs = Math.round(gross * p.cogsRate * (1 - (ch.returnRate * 0.5)));
           const shippingCost = Math.round((orders + returnedOrders) * p.shippingPerOrder * noise(0.04));
-          const newCustomers = Math.round(orders * (ch.spend > 0 ? 0.55 : 0.25) * noise(0.08));
+          // Lately more of each month's orders are first-time buyers: returning customers are slipping away.
+          const recentChurn = i >= months.length - 3 ? 1.15 : 1;
+          const newCustomers = Math.round(orders * (ch.spend > 0 ? 0.55 : 0.25) * recentChurn * noise(0.08));
           sales.push({ month, channel: ch.name, productCategory: category, orderSize: size, orders, grossRevenue: gross, discounts, returnsAmount, returnedOrders, cogs, shippingCost, shippingCharged: 0, newCustomers });
           chOrders += orders;
           chRevenue += gross;

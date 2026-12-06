@@ -79,6 +79,8 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
     analyzer: "ad_spend",
     subject: ch,
     areas: ["marketing", "sales", "customers", "finance"],
+    kind: "money",
+    headline: cv(m("out.monthlyImpact"), impact.monthly, "money"),
     impact,
     calculations: [
       {

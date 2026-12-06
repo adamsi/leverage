@@ -4,7 +4,8 @@ import { templateNarrative } from "@/ai/templates";
 import { runEngine } from "@/engine";
 import { PROFILES } from "@/engine/profiles";
 import { generateSimulated } from "@/integrations/simulated";
-import type { Narrative } from "@/domain/types";
+import type { Narrative, Quantity } from "@/domain/types";
+import { formatQuantity } from "@/domain/money";
 
 // Any attempt to reach OpenAI fails loudly, so these tests can never hit the network.
 const openaiCalls = vi.hoisted(() => ({ count: 0 }));
@@ -25,8 +26,9 @@ const cacheReturning = (value: unknown) => {
 };
 const goodNarrative: Narrative = {
   title: "Shift budget away from Meta Ads",
-  problem: "Meta Ads shows a 5.3x ROAS but loses money after returns and discounts.",
-  rootCause: "27% of its revenue comes back as returns, which ROAS never sees.",
+  // Numbers come from the finding's facts, as a real AI answer must.
+  problem: `Meta Ads shows a ${formatQuantity(finding.facts.roas as Quantity, "USD")} ROAS but loses money after returns and discounts.`,
+  rootCause: `${formatQuantity(finding.facts.return_rate as Quantity, "USD")} of its revenue comes back as returns, which ROAS never sees.`,
   recommendedAction: "Cut Meta Ads spend in steps and move part of it to Email.",
 };
 

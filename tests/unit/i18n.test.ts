@@ -40,7 +40,7 @@ describe("engine text in Hebrew and English", () => {
         const n = templateNarrative(f, "ILS", "he");
         expect(narrativePassesGuard(n, f.facts)).toBe(true);
         expect(n.problem).toMatch(/[֐-׿]/);
-        expect(n.problem).toContain("₪");
+        if (f.kind === "money") expect(n.problem).toContain("₪");
       }
     });
   }

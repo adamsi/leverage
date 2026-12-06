@@ -30,8 +30,9 @@ describe("numeric guard", () => {
   });
 
   it("accepts k shorthand that matches a fact", () => {
-    const f = retailAd(); // impact 369106 cents ≈ $3.7k
-    expect(findInventedNumbers("This could add about $3.7k a month, roughly 4.0k at best.", f.facts)).toEqual([]);
-    expect(findInventedNumbers("This could add about $5.1k a month.", f.facts)).toEqual(["5.1k"]);
+    const f = retailAd(); // impact 500064 cents ≈ $5.0k, high estimate ≈ $6.3k
+    expect(findInventedNumbers("This could add about $5.0k a month, roughly 5k at best.", f.facts)).toEqual([]);
+    expect(findInventedNumbers("This could add about $7.1k a month.", f.facts)).toEqual(["7.1k"]);
+    expect(findInventedNumbers("ROAS of 5.9x looks healthy.", f.facts)).toEqual([]);
   });
 });

@@ -27,7 +27,8 @@ export function allowedNumbers(facts: Finding["facts"]): number[] {
   return out;
 }
 
-const NUMBER = /\d[\d,]*(?:\.\d+)?\s*[kKmM]?\b/g;
+// A number with an optional k/m shorthand. "5.9x" reads as 5.9 (the x is a unit, not part of the number).
+const NUMBER = /\d[\d,]*(?:\.\d+)?(?:\s?[kKmM]\b)?/g;
 
 export function findInventedNumbers(text: string, facts: Finding["facts"]): string[] {
   const allowed = allowedNumbers(facts);

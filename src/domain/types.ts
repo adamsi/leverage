@@ -13,7 +13,9 @@ export const CATEGORY_INFO: Record<Category, { label: string; hint: string }> = 
 export type DataMode = "simulated" | "real";
 export type Level = "low" | "medium" | "high";
 export type Area = "sales" | "marketing" | "inventory" | "finance" | "operations" | "customers";
-export type AnalyzerId = "ad_spend" | "inventory" | "ops_cost";
+export type AnalyzerId = "ad_spend" | "inventory" | "ops_cost" | "retention" | "growth" | "returns";
+/** What kind of opportunity it is. Money impact is optional for non-money kinds. */
+export type OpportunityKind = "money" | "growth" | "customers" | "operations";
 export type OpportunityStatus = "new" | "accepted" | "rejected" | "implemented";
 
 export interface SalesFact {
@@ -108,6 +110,10 @@ export interface Finding {
   analyzer: AnalyzerId;
   subject: string;
   areas: Area[];
+  kind: OpportunityKind;
+  /** The main result in its own unit (money per month, % growth, points, rate). Shown first on cards. */
+  headline: CalcValue;
+  /** Money estimate per month; all zero when it can't be calculated honestly. */
   impact: { monthly: Cents; low: Cents; high: Cents };
   calculations: Calculation[];
   chart: { title: Msg; points: DataPoint[] };

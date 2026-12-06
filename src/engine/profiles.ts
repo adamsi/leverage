@@ -24,6 +24,12 @@ export interface IndustryProfile {
     volumeLoss: { low: number; base: number; high: number }; // low impact = high loss
     marginGapThreshold: number; // small vs regular margin gap (fraction) that triggers a finding
   };
+  retention: {
+    dropThreshold: number; // fall in repeat-customer share (fraction points) that triggers a finding
+    winBack: { low: number; base: number; high: number }; // share of lost repeat orders won back
+  };
+  growth: { minGrowth: number; minShare: number }; // recent vs previous 3 months; category share of revenue
+  returns: { ratio: number; minRate: number }; // category return rate vs the rest
   minMonthlyImpact: Cents;
 }
 
@@ -33,7 +39,7 @@ export const PROFILES: Record<ProfileId, IndustryProfile> = {
   retail_ecommerce: {
     id: "retail_ecommerce",
     label: "Retail & e-commerce",
-    analyzers: ["ad_spend", "inventory", "ops_cost"],
+    analyzers: ["ad_spend", "inventory", "ops_cost", "retention", "growth", "returns"],
     paymentFeeRate: 0.029,
     ad: { reallocationShare: 0.5, maxScaleUp: 0.5, efficiency: { low: 0.3, base: 0.5, high: 0.7 } },
     inventory: {
@@ -49,12 +55,15 @@ export const PROFILES: Record<ProfileId, IndustryProfile> = {
       volumeLoss: { low: 0.3, base: 0.15, high: 0.05 },
       marginGapThreshold: 0.1,
     },
+    retention: { dropThreshold: 0.03, winBack: { low: 0.3, base: 0.5, high: 0.7 } },
+    growth: { minGrowth: 0.1, minShare: 0.1 },
+    returns: { ratio: 1.5, minRate: 0.1 },
     minMonthlyImpact: 10_000,
   },
   professional_services: {
     id: "professional_services",
     label: "Professional services",
-    analyzers: ["ad_spend", "ops_cost"],
+    analyzers: ["ad_spend", "ops_cost", "retention", "growth", "returns"],
     paymentFeeRate: 0.025,
     ad: { reallocationShare: 0.5, maxScaleUp: 0.5, efficiency: { low: 0.3, base: 0.5, high: 0.7 } },
     inventory: {
@@ -70,6 +79,9 @@ export const PROFILES: Record<ProfileId, IndustryProfile> = {
       volumeLoss: { low: 0.35, base: 0.2, high: 0.1 },
       marginGapThreshold: 0.1,
     },
+    retention: { dropThreshold: 0.03, winBack: { low: 0.3, base: 0.5, high: 0.7 } },
+    growth: { minGrowth: 0.1, minShare: 0.1 },
+    returns: { ratio: 1.5, minRate: 0.1 },
     minMonthlyImpact: 10_000,
   },
 };
