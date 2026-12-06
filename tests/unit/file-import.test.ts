@@ -127,10 +127,10 @@ describe("validateRows", () => {
     ];
     const { records, errors } = validateRows("marketing", { headers, rows }, mapping);
     expect(errors).toEqual([
-      { row: 1, field: "Month", message: '"Oct" is not a month (use YYYY-MM)' },
-      { row: 2, field: "Ad spend", message: '"abc" is not an amount' },
-      { row: 3, field: "Channel", message: "is empty" },
-      { row: 4, field: "Clicks", message: '"-3" is not a whole number' },
+      { row: 1, field: "month", code: "not_month", value: "Oct" },
+      { row: 2, field: "spend", code: "not_amount", value: "abc" },
+      { row: 3, field: "channel", code: "empty", value: "" },
+      { row: 4, field: "clicks", code: "not_whole_number", value: "-3" },
     ]);
     expect(records).toHaveLength(1);
   });
@@ -138,7 +138,7 @@ describe("validateRows", () => {
   it("asks for missing required columns", () => {
     const { records, errors } = validateRows("marketing", { headers: ["Date"], rows: [["2026-10"]] }, suggestMapping("marketing", ["Date"]));
     expect(records).toEqual([]);
-    expect(errors).toEqual([{ row: 0, field: "columns", message: "Choose a column for: Channel, Ad spend" }]);
+    expect(errors).toEqual([{ row: 0, field: "columns", code: "missing_columns", value: "channel,spend" }]);
   });
 });
 

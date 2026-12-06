@@ -1,5 +1,5 @@
 import "server-only";
-import type { DataMode, Finding, Level, Narrative, OpportunityStatus } from "@/domain/types";
+import type { DataMode, Finding, Level, LocalizedNarratives, OpportunityStatus } from "@/domain/types";
 import { db } from "../db";
 
 export interface Opportunity {
@@ -15,8 +15,7 @@ export interface Opportunity {
   confidenceLevel: Level;
   riskLevel: Level;
   finding: Finding;
-  narrative: Narrative;
-  narrativeSource: "ai" | "template";
+  narrative: LocalizedNarratives;
   status: OpportunityStatus;
   detected: boolean;
   implementedOn: string | null;
@@ -41,7 +40,7 @@ export interface Outcome {
 }
 
 const COLS = `id, key, data_mode, analyzer, impact_monthly, impact_low, impact_high, currency, confidence_score,
-  confidence_level, risk_level, finding, narrative, narrative_source, status, detected,
+  confidence_level, risk_level, finding, narrative, status, detected,
   to_char(implemented_on, 'YYYY-MM-DD') as implemented_on, updated_at`;
 
 /** Insert or refresh by stable key. Status, implementation date and outcomes are never reset. */
@@ -51,10 +50,11 @@ export async function upsertOpportunity(
   mode: DataMode,
   currency: string,
   f: Finding,
-  narrative: Narrative,
-  source: "ai" | "template",
+  narrative: LocalizedNarratives,
 ) {
   const sql = db();
+  // narrative_source summarizes both languages: "ai" only when every language came from AI.
+  const source = narrative.he.source === "ai" && narrative.en.source === "ai" ? "ai" : "template";
   await sql`
     insert into opportunities (org_id, key, data_mode, analyzer, impact_monthly, impact_low, impact_high, currency,
       confidence_score, confidence_level, risk_level, finding, narrative, narrative_source, detected, last_run_id)

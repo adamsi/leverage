@@ -21,7 +21,7 @@ export function KpiTile({
       )}
     >
       <p className={cx("text-[0.95rem] font-medium", accent ? "text-white/85" : "text-muted")}>{label}</p>
-      <p className="num font-display text-[clamp(1.8rem,2.6vw,2.4rem)] font-semibold leading-none whitespace-nowrap">{value}</p>
+      <p className="num font-display text-[clamp(1.8rem,2.6vw,2.4rem)] font-semibold leading-none whitespace-nowrap"><bdi>{value}</bdi></p>
       {change ? (
         <p className={cx("num text-sm font-medium", accent ? "text-white/85" : change.good ? "text-good" : "text-bad")}>{change.text}</p>
       ) : hint ? (

@@ -3,11 +3,14 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { DataMode } from "@/domain/types";
 import { setDataModeAction } from "@/server/actions/settings";
+import { useI18n } from "@/i18n/client";
+import { actionError } from "./format";
 import { cx } from "./ui";
 
 /** Choose which data the analysis uses. Simulated and real data are never mixed. */
 export function ModeSwitch({ mode, hasReal, hasDemo }: { mode: DataMode; hasReal: boolean; hasDemo: boolean }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const opt = (m: DataMode, label: string, enabled: boolean) => (
@@ -18,7 +21,7 @@ export function ModeSwitch({ mode, hasReal, hasDemo }: { mode: DataMode; hasReal
       onClick={() =>
         start(async () => {
           const res = await setDataModeAction(m);
-          setError(res.ok ? null : res.error.message);
+          setError(res.ok ? null : actionError(t, res.error));
           router.refresh();
         })
       }
@@ -29,12 +32,12 @@ export function ModeSwitch({ mode, hasReal, hasDemo }: { mode: DataMode; hasReal
   );
   return (
     <div className="flex flex-col items-start gap-2 sm:items-end">
-      <span className="text-sm font-medium text-muted">Analyze</span>
-      <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Data used for analysis">
-        {opt("simulated", "Demo data", hasDemo)}
-        {opt("real", "My data", hasReal)}
+      <span className="text-sm font-medium text-muted">{t.app.mode.analyze}</span>
+      <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label={t.app.mode.group}>
+        {opt("simulated", t.app.mode.demo, hasDemo)}
+        {opt("real", t.app.mode.mine, hasReal)}
       </div>
-      {pending && <p className="text-sm text-muted">Re-running analysis…</p>}
+      {pending && <p className="text-sm text-muted">{t.app.mode.rerunning}</p>}
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
     </div>
   );

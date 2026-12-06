@@ -1,19 +1,22 @@
 import Link from "next/link";
 import { requireContext } from "@/server/auth";
 import { listOpportunities } from "@/server/stores/opportunities";
-import { STATUS_LABELS } from "@/domain/opportunity-status";
 import type { AnalyzerId, Level, OpportunityStatus } from "@/domain/types";
-import { ANALYZER_LABELS } from "@/engine";
+import { getI18n } from "@/i18n/server";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { ButtonLink, EmptyState, PageHeader, cx } from "@/components/ui";
 
-export const metadata = { title: "Opportunities" };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.app.nav.opportunities };
+}
 
 type Search = { status?: string; area?: string; risk?: string; sort?: string };
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { org } = await requireContext();
+  const [{ org }, { t }] = await Promise.all([requireContext(), getI18n()]);
+  const p = t.app.opportunities;
   const all = await listOpportunities(org.id, org.dataMode);
   const shown = all
     .filter((o) => (sp.status ? o.status === sp.status : o.status !== "rejected"))
@@ -29,41 +32,41 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
   return (
     <>
-      <PageHeader title="Profit opportunities" subtitle="Each one is calculated from your data. Open it to see every number behind the estimate." />
+      <PageHeader title={p.title} subtitle={p.subtitle} />
       {all.length === 0 ? (
         <EmptyState
-          title="No opportunities yet"
-          body="Run an analysis once you have data. We'll look across sales, marketing, inventory and finance."
-          action={<ButtonLink href="/data-sources">Add data</ButtonLink>}
+          title={p.emptyTitle}
+          body={p.emptyBody}
+          action={<ButtonLink href="/data-sources">{p.addData}</ButtonLink>}
         />
       ) : (
         <>
           <div className="mb-6 space-y-3">
-            <FilterRow label="Status">
-              <Pill href={href({ status: undefined })} active={!sp.status}>Open & done</Pill>
-              {(Object.keys(STATUS_LABELS) as OpportunityStatus[]).map((s) => (
-                <Pill key={s} href={href({ status: s })} active={sp.status === s}>{STATUS_LABELS[s]}</Pill>
+            <FilterRow label={p.status}>
+              <Pill href={href({ status: undefined })} active={!sp.status}>{p.openAndDone}</Pill>
+              {(Object.keys(t.common.status) as OpportunityStatus[]).map((s) => (
+                <Pill key={s} href={href({ status: s })} active={sp.status === s}>{t.common.status[s]}</Pill>
               ))}
             </FilterRow>
-            <FilterRow label="Area">
-              <Pill href={href({ area: undefined })} active={!sp.area}>All</Pill>
-              {(Object.keys(ANALYZER_LABELS) as AnalyzerId[]).map((a) => (
-                <Pill key={a} href={href({ area: a })} active={sp.area === a}>{ANALYZER_LABELS[a]}</Pill>
+            <FilterRow label={p.area}>
+              <Pill href={href({ area: undefined })} active={!sp.area}>{p.all}</Pill>
+              {(Object.keys(t.common.analyzer) as AnalyzerId[]).map((a) => (
+                <Pill key={a} href={href({ area: a })} active={sp.area === a}>{t.common.analyzer[a]}</Pill>
               ))}
             </FilterRow>
-            <FilterRow label="Risk">
-              <Pill href={href({ risk: undefined })} active={!sp.risk}>Any</Pill>
+            <FilterRow label={p.risk}>
+              <Pill href={href({ risk: undefined })} active={!sp.risk}>{p.any}</Pill>
               {(["low", "medium", "high"] as Level[]).map((r) => (
-                <Pill key={r} href={href({ risk: r })} active={sp.risk === r}>{r[0].toUpperCase() + r.slice(1)}</Pill>
+                <Pill key={r} href={href({ risk: r })} active={sp.risk === r}>{t.common.level[r]}</Pill>
               ))}
             </FilterRow>
-            <FilterRow label="Sort">
-              <Pill href={href({ sort: undefined })} active={sp.sort !== "confidence"}>Biggest impact</Pill>
-              <Pill href={href({ sort: "confidence" })} active={sp.sort === "confidence"}>Most confident</Pill>
+            <FilterRow label={p.sort}>
+              <Pill href={href({ sort: undefined })} active={sp.sort !== "confidence"}>{p.biggest}</Pill>
+              <Pill href={href({ sort: "confidence" })} active={sp.sort === "confidence"}>{p.confident}</Pill>
             </FilterRow>
           </div>
           {shown.length === 0 ? (
-            <EmptyState title="Nothing matches these filters" body="Try another status or area." action={<ButtonLink href="/opportunities" variant="secondary">Clear filters</ButtonLink>} />
+            <EmptyState title={p.noMatchTitle} body={p.noMatchBody} action={<ButtonLink href="/opportunities" variant="secondary">{p.clear}</ButtonLink>} />
           ) : (
             <div className="grid gap-6 md:grid-cols-2">
               {shown.map((o) => <OpportunityCard key={o.id} o={o} />)}

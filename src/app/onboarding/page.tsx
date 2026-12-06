@@ -2,8 +2,12 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth";
 import { getOrgForUser } from "@/server/stores/org";
 import { Questionnaire } from "@/components/questionnaire";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Set up your business" };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.onboarding.meta };
+}
 
 export default async function OnboardingPage() {
   const user = await requireUser();

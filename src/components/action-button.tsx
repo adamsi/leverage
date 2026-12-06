@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/server/actions/result";
+import { useI18n } from "@/i18n/client";
+import { actionError } from "./format";
 import { Button } from "./ui";
 
 /** Runs a server action, shows progress and a plain-language error, then refreshes the page. */
@@ -19,6 +21,7 @@ export function ActionButton({
   confirm?: string;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -31,7 +34,7 @@ export function ActionButton({
           setError(null);
           start(async () => {
             const res = await action();
-            if (!res.ok) setError(res.error.message);
+            if (!res.ok) setError(actionError(t, res.error));
             router.refresh();
           });
         }}

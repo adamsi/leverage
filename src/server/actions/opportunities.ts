@@ -33,9 +33,13 @@ const OutcomeInput = z.object({
 export async function recordOutcomeAction(input: z.input<typeof OutcomeInput>): Promise<ActionResult> {
   const { org, userId } = await requireContext();
   const p = OutcomeInput.safeParse(input);
-  if (!p.success) return fail("invalid_input", p.error.issues[0]?.message ?? "Please check the form.");
+  if (!p.success) {
+    const issue = p.error.issues[0];
+    const code = issue?.path[0] === "month" ? "month_required" : issue?.path[0] === "amount" ? "amount_required" : "invalid_input";
+    return fail(code, issue?.message ?? "Please check the form.");
+  }
   const cents = toCents(p.data.amount);
-  if (cents == null) return fail("invalid_input", "Enter the amount as a number, e.g. 1250.");
+  if (cents == null) return fail("amount_invalid", "Enter the amount as a number, e.g. 1250.");
   const res = await recordOutcome(org.id, userId, p.data.id, { month: p.data.month, actualImpact: cents, note: p.data.note || null });
   revalidatePath("/", "layout");
   return res.ok ? ok(null) : fail(res.error.code, res.error.message);

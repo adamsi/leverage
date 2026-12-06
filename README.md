@@ -6,10 +6,11 @@ Leverage shows a small or medium-sized business **where money is leaking and how
 - AI only writes the explanation. Each number in the AI's text is checked against the calculations; if one doesn't match, a standard explanation is used instead.
 - Demo data is always labelled **Simulated** and is never mixed with your own files.
 - Estimates and verified results are kept apart everywhere.
+- Hebrew is the default language (right-to-left); a switch in every header changes to English. AI explanations are written in both languages.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-More screenshots are in [`docs/screenshots/`](docs/screenshots).
+More screenshots are in [`docs/screenshots/`](docs/screenshots) (Hebrew) and [`docs/screenshots/en/`](docs/screenshots/en) (English).
 
 ## What's inside
 

@@ -1,11 +1,16 @@
 import { SignIn } from "@clerk/nextjs";
 import { AuthShell } from "@/components/auth-shell";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Sign in" };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.onboarding.auth.signInMeta };
+}
 
-export default function Page() {
+export default async function Page() {
+  const { t } = await getI18n();
   return (
-    <AuthShell title="Welcome back. Your numbers are waiting.">
+    <AuthShell title={t.onboarding.auth.signInTitle}>
       <SignIn fallbackRedirectUrl="/dashboard" signUpUrl="/sign-up" />
     </AuthShell>
   );

@@ -17,8 +17,8 @@
   --color-warn: #c77700;
   --color-estimate: #8a93a8;
 
-  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Rubik Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Heebo Variable", ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1.25rem;
   --shadow-soft: 0 1px 2px rgb(11 21 48 / 0.04), 0 8px 24px -12px rgb(11 21 48 / 0.12);

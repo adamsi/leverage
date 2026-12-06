@@ -3,7 +3,9 @@ import { latestAnalysis } from "@/server/stores/analysis";
 import { listOpportunities } from "@/server/stores/opportunities";
 import { runAnalysisAction } from "@/server/actions/analysis";
 import { formatMoney, formatPercent } from "@/domain/money";
-import { ANALYZER_LABELS } from "@/engine";
+import { getI18n } from "@/i18n/server";
+import { renderMsg } from "@/i18n/engine";
+import type { Dictionary } from "@/i18n/dictionaries";
 import { ActionButton } from "@/components/action-button";
 import { BridgeChart, TrendChart } from "@/components/charts";
 import { KpiTile } from "@/components/kpi";
@@ -11,25 +13,29 @@ import { OpportunityCard } from "@/components/opportunity-card";
 import { change, monthName, timeAgo } from "@/components/format";
 import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
 
-export const metadata = { title: "Dashboard" };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.app.dashboard.title };
+}
 
 export default async function DashboardPage() {
-  const { org } = await requireContext();
+  const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
+  const d = t.app.dashboard;
   const [{ last, lastSuccess }, opps] = await Promise.all([latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode)]);
   const run = (
-    <ActionButton action={runAnalysisAction} label="Run analysis" pendingLabel="Analyzing…" variant="secondary" />
+    <ActionButton action={runAnalysisAction} label={d.runAnalysis} pendingLabel={d.analyzing} variant="secondary" />
   );
   const m = lastSuccess?.result?.metrics;
 
   if (!m || !m.month) {
     return (
       <>
-        <PageHeader title={`Hi, ${org.name}`} subtitle="Your profit overview appears here once there's data to analyze." />
-        {last?.status === "failed" && <FailedRun error={last.error} />}
+        <PageHeader title={d.hi(org.name)} subtitle={d.emptySubtitle} />
+        {last?.status === "failed" && <FailedRun error={last.error} t={t} />}
         <EmptyState
-          title="No data yet"
-          body="Upload a sales, marketing, inventory or finance file (CSV or Excel), import attachments from Gmail, or explore with demo data."
-          action={<ButtonLink href="/data-sources" size="lg">Add your data</ButtonLink>}
+          title={d.noDataTitle}
+          body={d.noDataBody}
+          action={<ButtonLink href="/data-sources" size="lg">{d.addData}</ButtonLink>}
         />
       </>
     );
@@ -44,45 +50,46 @@ export default async function DashboardPage() {
     <>
       <PageHeader
         title={org.name}
-        subtitle={<>Profit overview for <strong className="text-ink">{monthName(m.month)}</strong> · analyzed {timeAgo(lastSuccess.finishedAt)}</>}
+        subtitle={<>{d.overviewFor} <strong className="text-ink">{monthName(m.month, locale)}</strong> · {d.analyzed(timeAgo(lastSuccess.finishedAt, locale))}</>}
         action={run}
       />
-      {last?.status === "failed" && <FailedRun error={last.error} />}
+      {last?.status === "failed" && <FailedRun error={last.error} t={t} />}
 
-      <section aria-label="Key numbers" className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <KpiTile label="Monthly revenue" value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money")} />
-        <KpiTile label="Operating profit" value={formatMoney(m.operatingProfit, org.currency, { compact: true })} change={change(m.operatingProfit, m.previous?.operatingProfit, "money")} />
-        <KpiTile label="Profit margin" value={formatPercent(m.margin, 1)} change={change(m.margin, m.previous?.margin, "points")} />
-        <KpiTile label="Opportunities" value={String(open.length)} hint={open.length ? "waiting for a decision" : "nothing open right now"} />
+      <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <KpiTile label={d.revenue} value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money", locale)} />
+        <KpiTile label={d.operatingProfit} value={formatMoney(m.operatingProfit, org.currency, { compact: true })} change={change(m.operatingProfit, m.previous?.operatingProfit, "money", locale)} />
+        <KpiTile label={d.margin} value={formatPercent(m.margin, 1)} change={change(m.margin, m.previous?.margin, "points", locale)} />
+        <KpiTile label={d.opportunities} value={String(open.length)} hint={open.length ? d.waiting : d.nothingOpen} />
         <div className="col-span-2 lg:col-span-1">
-          <KpiTile accent label="You could recover" value={formatMoney(potential, org.currency, { compact: true })} hint="per month · estimate from open opportunities" />
+          <KpiTile accent label={d.recover} value={formatMoney(potential, org.currency, { compact: true })} hint={d.recoverHint} />
         </div>
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
-          <h2 className="text-2xl font-semibold">Profit bridge</h2>
-          <p className="mb-4 text-muted">From today&apos;s operating profit to what&apos;s possible. Hatched bars are estimates.</p>
+          <h2 className="text-2xl font-semibold">{d.bridgeTitle}</h2>
+          <p className="mb-4 text-muted">{d.bridgeBody}</p>
           <BridgeChart
             start={m.operatingProfit}
-            steps={open.map((o) => ({ label: ANALYZER_LABELS[o.analyzer], value: o.impactMonthly }))}
+            steps={open.map((o) => ({ label: t.common.analyzer[o.analyzer], value: o.impactMonthly }))}
             currency={org.currency}
+            locale={locale}
           />
         </Card>
         <Card className="lg:col-span-2">
-          <h2 className="text-2xl font-semibold">Last 12 months</h2>
-          <p className="mb-4 text-muted">Revenue and operating profit.</p>
-          <TrendChart trend={m.trend} currency={org.currency} />
+          <h2 className="text-2xl font-semibold">{d.trendTitle}</h2>
+          <p className="mb-4 text-muted">{d.trendBody}</p>
+          <TrendChart trend={m.trend} currency={org.currency} locale={locale} />
         </Card>
       </div>
 
       <section className="mt-10">
         <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-3xl font-semibold">Top opportunities</h2>
-          <ButtonLink href="/opportunities" variant="ghost">See all →</ButtonLink>
+          <h2 className="text-3xl font-semibold">{d.topTitle}</h2>
+          <ButtonLink href="/opportunities" variant="ghost">{d.seeAll} {t.app.arrow}</ButtonLink>
         </div>
         {top.length === 0 ? (
-          <EmptyState title="Nothing to fix right now" body="The analysis didn't find a problem big enough to act on. Run it again after adding more data." />
+          <EmptyState title={d.nothingTitle} body={d.nothingBody} />
         ) : (
           <div className="grid gap-5 md:grid-cols-3">
             {top.map((o) => <OpportunityCard key={o.id} o={o} compact />)}
@@ -91,7 +98,7 @@ export default async function DashboardPage() {
         {notApplicable.length > 0 && (
           <ul className="mt-5 space-y-1 text-[0.95rem] text-muted">
             {notApplicable.map((c) => (
-              <li key={c.analyzer}><strong className="font-semibold text-ink-soft">{ANALYZER_LABELS[c.analyzer]}:</strong> {c.reason}</li>
+              <li key={c.analyzer}><strong className="font-semibold text-ink-soft">{t.common.analyzer[c.analyzer]}:</strong> {renderMsg(c.reason, locale, org.currency)}</li>
             ))}
           </ul>
         )}
@@ -100,10 +107,11 @@ export default async function DashboardPage() {
   );
 }
 
-function FailedRun({ error }: { error: string | null }) {
+function FailedRun({ error, t }: { error: string | null; t: Dictionary }) {
+  const d = t.app.dashboard;
   return (
     <div role="alert" className="mb-6 rounded-2xl border border-bad/30 bg-bad/5 p-4 text-bad">
-      <strong className="font-semibold">The last analysis failed.</strong> {error ?? "Unknown error"} — the numbers below are from the last successful run.
+      <strong className="font-semibold">{d.failedTitle}</strong> {error ?? d.failedUnknown} {d.failedTail}
     </div>
   );
 }

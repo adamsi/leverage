@@ -3,10 +3,12 @@ import OpenAI from "openai";
 import { z } from "zod";
 import type { Finding, Narrative } from "@/domain/types";
 import { formatQuantity } from "@/domain/money";
+import type { Locale } from "@/i18n/config";
+import { renderMsg } from "@/i18n/engine";
 import { narrativePassesGuard } from "./guard";
 import { templateNarrative } from "./templates";
 
-export const PROMPT_VERSION = "narrate-v1";
+export const PROMPT_VERSION = "narrate-v2";
 export const MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";
 
 const NarrativeSchema = z.object({
@@ -38,8 +40,8 @@ export interface NarrationCache {
   set(hash: string, model: string, output: Narrative): Promise<void>;
 }
 
-export function findingHash(f: Finding, profileLabel: string, currency: string): string {
-  const payload = JSON.stringify({ v: PROMPT_VERSION, m: MODEL, a: f.analyzer, s: f.subject, facts: f.facts, profileLabel, currency });
+export function findingHash(f: Finding, profileLabel: string, currency: string, locale: Locale = "en"): string {
+  const payload = JSON.stringify({ v: PROMPT_VERSION, m: MODEL, a: f.analyzer, s: f.subject, facts: f.facts, profileLabel, currency, locale });
   return createHash("sha256").update(payload).digest("hex");
 }
 
@@ -49,12 +51,13 @@ export function findingHash(f: Finding, profileLabel: string, currency: string):
  */
 export async function narrate(
   f: Finding,
-  ctx: { profileLabel: string; currency: string; enabled: boolean; cache: NarrationCache },
+  ctx: { profileLabel: string; currency: string; enabled: boolean; cache: NarrationCache; locale?: Locale },
 ): Promise<NarrationResult> {
-  const fallback: NarrationResult = { narrative: templateNarrative(f, ctx.currency), source: "template" };
+  const locale = ctx.locale ?? "en";
+  const fallback: NarrationResult = { narrative: templateNarrative(f, ctx.currency, locale), source: "template" };
   if (!ctx.enabled || !process.env.OPENAI_API_KEY) return fallback;
 
-  const hash = findingHash(f, ctx.profileLabel, ctx.currency);
+  const hash = findingHash(f, ctx.profileLabel, ctx.currency, locale);
   const cached = NarrativeSchema.safeParse(await ctx.cache.get(hash));
   if (cached.success && narrativePassesGuard(cached.data, f.facts)) return { narrative: cached.data, source: "ai" };
 
@@ -70,6 +73,7 @@ export async function narrate(
             "You explain profit opportunities to small-business owners in plain, friendly language. " +
             "Rules: use ONLY numbers that appear in FACTS, formatted exactly as given (money in " + ctx.currency + "). " +
             "Never calculate, estimate or invent a number. If unsure, leave numbers out. " +
+            (locale === "he" ? "Write everything in natural, fluent Hebrew (עברית) for an Israeli business owner. " : "Write in English. ") +
             "title: max 8 words, starts with a verb. problem: 1-2 sentences. rootCause: 1-2 sentences explaining why it happens across departments. recommendedAction: 1-2 concrete sentences.",
         },
         {
@@ -78,9 +82,14 @@ export async function narrate(
             businessType: ctx.profileLabel,
             opportunity: f.analyzer,
             FACTS: Object.fromEntries(
-              Object.entries(f.facts).map(([k, v]) => [k, typeof v === "string" ? v : { label: v.name, value: formatQuantity(v, ctx.currency) }]),
+              Object.entries(f.facts).map(([k, v]) => [
+                k,
+                typeof v === "string" ? v
+                : "key" in v ? renderMsg(v, locale, ctx.currency)
+                : { label: v.name, value: formatQuantity(v, ctx.currency, locale) },
+              ]),
             ),
-            assumptions: f.assumptions,
+            assumptions: f.assumptions.map((a) => renderMsg(a, locale, ctx.currency)),
           }),
         },
       ],

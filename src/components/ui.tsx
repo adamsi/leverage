@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { Level } from "@/domain/types";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -57,35 +56,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-const LEVEL_TONE: Record<Level, string> = {
-  low: "bg-good/10 text-good",
-  medium: "bg-warn/10 text-warn",
-  high: "bg-bad/10 text-bad",
-};
-const CONF_TONE: Record<Level, string> = {
-  high: "bg-good/10 text-good",
-  medium: "bg-warn/10 text-warn",
-  low: "bg-bad/10 text-bad",
-};
-
 export function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
   return <span className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium", className)}>{children}</span>;
-}
-
-export function RiskChip({ level }: { level: Level }) {
-  return <Chip className={LEVEL_TONE[level]}>{cap(level)} risk</Chip>;
-}
-
-export function ConfidenceChip({ level, score }: { level: Level; score?: number }) {
-  return (
-    <Chip className={CONF_TONE[level]}>
-      {cap(level)} confidence{score != null && <span className="num opacity-70">· {score}</span>}
-    </Chip>
-  );
-}
-
-export function SimulatedBadge() {
-  return <Chip className="border border-dashed border-violet/50 bg-violet/5 text-violet">Simulated</Chip>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: React.ReactNode }) {

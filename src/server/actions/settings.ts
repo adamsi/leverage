@@ -20,7 +20,10 @@ const SettingsInput = z.object({
 export async function updateSettingsAction(input: z.input<typeof SettingsInput>): Promise<ActionResult<{ reanalyzed: boolean }>> {
   const { org } = await requireContext();
   const p = SettingsInput.safeParse(input);
-  if (!p.success) return fail("invalid_input", p.error.issues[0]?.message ?? "Please check the form.");
+  if (!p.success) {
+    const issue = p.error.issues[0];
+    return fail(issue?.path[0] === "name" ? "name_required" : "invalid_input", issue?.message ?? "Please check the form.");
+  }
   await updateOrg(org.id, p.data);
   const next = { ...org, ...p.data };
   const changed = org.industryProfile !== next.industryProfile || org.currency !== next.currency || org.aiEnabled !== next.aiEnabled;

@@ -12,6 +12,7 @@ export function allowedNumbers(facts: Finding["facts"]): number[] {
       for (const n of f.match(/\d[\d,]*(?:\.\d+)?/g) ?? []) out.push(Number(n.replace(/,/g, "")));
       continue;
     }
+    if ("key" in f) continue; // Msg facts are labels (segment names etc.) with no numbers
     const q = f as Quantity;
     const v = Math.abs(q.value);
     if (q.unit === "money") {

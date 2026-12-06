@@ -1,6 +1,6 @@
 import type { Datasets, Finding } from "@/domain/types";
 import type { IndustryProfile } from "../profiles";
-import { coefficientOfVariation, q, recentMonths, round, scoreConfidence, sum, uniqueSorted } from "../common";
+import { coefficientOfVariation, cv, m, money, pct, q, recentMonths, round, scoreConfidence, sum, uniqueSorted } from "../common";
 import type { AnalyzerOutcome } from "./types";
 
 /**
@@ -10,7 +10,7 @@ import type { AnalyzerOutcome } from "./types";
  */
 export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome {
   if (d.marketing.length === 0 || d.sales.length === 0)
-    return { status: "not_applicable", reason: "Needs both marketing spend and sales data." };
+    return { status: "not_applicable", reason: m("cov.ad.needsData") };
 
   const window = recentMonths(d.marketing.map((r) => r.month));
   const n = window.length;
@@ -45,7 +45,7 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
   });
 
   const losing = stats.filter((c) => c.hasSales && c.afterAds < 0).sort((a, b) => a.afterAds - b.afterAds);
-  if (losing.length === 0) return { status: "no_issue", reason: "Every paid channel earns more than it costs after all costs." };
+  if (losing.length === 0) return { status: "no_issue", reason: m("cov.ad.noLosers") };
   const L = losing[0];
   const winners = stats.filter((c) => c.hasSales && c.afterAds > 0).sort((a, b) => b.beforeAds / b.spend - a.beforeAds / a.spend);
   const B = winners[0];
@@ -63,7 +63,7 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
     high: gainFromCut + gainFromMove(p.ad.efficiency.high),
   };
   if (impact.monthly < p.minMonthlyImpact)
-    return { status: "no_issue", reason: "Paid channel losses are too small to act on." };
+    return { status: "no_issue", reason: m("cov.ad.tooSmall") };
 
   const history = uniqueSorted(d.marketing.filter((r) => r.channel === L.channel).map((r) => r.month));
   const completeness =
@@ -71,81 +71,88 @@ export function analyzeAdSpend(d: Datasets, p: IndustryProfile): AnalyzerOutcome
   const spendSeries = history.map((m) => sum(d.marketing.filter((r) => r.channel === L.channel && r.month === m), (r) => r.spend));
   const totalSpend = sum(stats, (c) => c.spend);
 
+  const one = money(100); // "$1" / "₪1" in the org currency
+  const ch = L.channel;
+  const extra = gainFromMove(p.ad.efficiency.base);
   const finding: Finding = {
-    key: `ad_spend:${L.channel}`,
+    key: `ad_spend:${ch}`,
     analyzer: "ad_spend",
-    subject: L.channel,
-    areas: ["Marketing", "Sales", "Customers", "Finance"],
+    subject: ch,
+    areas: ["marketing", "sales", "customers", "finance"],
     impact,
     calculations: [
       {
-        label: `${L.channel}: profit after all costs (per month)`,
-        formula: "net revenue − product cost − shipping − payment fees − ad spend",
+        label: m("ad.calc.profit", { channel: ch }),
+        formula: m("ad.formula.profit"),
         inputs: [
-          q("Net revenue (after discounts and returns)", L.netRevenue, "money"),
-          q("Product cost", L.cogs, "money"),
-          q("Shipping not paid by customers", L.shipping, "money"),
-          q("Payment fees", L.fees, "money"),
-          q("Ad spend", L.spend, "money"),
+          cv(m("in.netRevenue"), L.netRevenue, "money"),
+          cv(m("in.cogs"), L.cogs, "money"),
+          cv(m("in.shipping"), L.shipping, "money"),
+          cv(m("in.fees"), L.fees, "money"),
+          cv(m("in.spend"), L.spend, "money"),
         ],
-        result: q("Profit after all costs", L.afterAds, "money"),
+        result: cv(m("ad.out.profit"), L.afterAds, "money"),
       },
       {
-        label: "Money lost per $1 of ad spend",
-        formula: "−(profit after all costs) ÷ ad spend",
-        inputs: [q("Profit after all costs", L.afterAds, "money"), q("Ad spend", L.spend, "money")],
-        result: q("Loss per $1 spent", lossPerDollar, "money"),
+        label: m("ad.calc.lossPerOne", { one }),
+        formula: m("ad.formula.lossPerOne"),
+        inputs: [cv(m("ad.out.profit"), L.afterAds, "money"), cv(m("in.spend"), L.spend, "money")],
+        result: cv(m("ad.out.lossPerOne", { one }), lossPerDollar, "money"),
       },
       {
-        label: "Loss removed by cutting part of the budget",
-        formula: "ad spend × share cut × loss per $1",
-        inputs: [q("Ad spend", L.spend, "money"), q("Share of budget cut", p.ad.reallocationShare, "percent"), q("Loss per $1 spent", lossPerDollar, "money")],
-        result: q("Loss removed", gainFromCut, "money"),
+        label: m("ad.calc.cut"),
+        formula: m("ad.formula.cut", { one }),
+        inputs: [
+          cv(m("in.spend"), L.spend, "money"),
+          cv(m("ad.in.shareCut"), p.ad.reallocationShare, "percent"),
+          cv(m("ad.out.lossPerOne", { one }), lossPerDollar, "money"),
+        ],
+        result: cv(m("ad.out.lossRemoved"), gainFromCut, "money"),
       },
       ...(B
         ? [
             {
-              label: `Extra profit from moving budget to ${B.channel}`,
-              formula: `budget moved × (efficiency × ${B.channel} return per $1 − 1)`,
+              label: m("ad.calc.move", { channel: B.channel }),
+              formula: m("ad.formula.move", { channel: B.channel, one }),
               inputs: [
-                q(`Budget moved (capped at ${B.channel}'s current spend)`, moved, "money"),
-                q("Efficiency on new spend (diminishing returns)", p.ad.efficiency.base, "percent"),
-                q(`${B.channel} profit before ads per $1`, returnPerDollarB, "money"),
+                cv(m("ad.in.moved", { channel: B.channel }), moved, "money"),
+                cv(m("ad.in.efficiency"), p.ad.efficiency.base, "percent"),
+                cv(m("ad.in.returnPerOne", { channel: B.channel, one }), returnPerDollarB, "money"),
               ],
-              result: q("Extra profit", gainFromMove(p.ad.efficiency.base), "money"),
+              result: cv(m("ad.out.extraProfit"), extra, "money"),
             },
           ]
         : []),
       {
-        label: "Estimated monthly impact",
-        formula: "loss removed + extra profit",
-        inputs: [q("Loss removed", gainFromCut, "money"), q("Extra profit", gainFromMove(p.ad.efficiency.base), "money")],
-        result: q("Monthly impact", impact.monthly, "money"),
+        label: m("calc.total"),
+        formula: m("ad.formula.total"),
+        inputs: [cv(m("ad.out.lossRemoved"), gainFromCut, "money"), cv(m("ad.out.extraProfit"), extra, "money")],
+        result: cv(m("out.monthlyImpact"), impact.monthly, "money"),
       },
     ],
     chart: {
-      title: "Profit after all costs, per channel per month",
-      points: stats.map((c) => ({ label: c.channel, value: c.afterAds, unit: "money", highlight: c.channel === L.channel })),
+      title: m("ad.chart"),
+      points: stats.map((c) => ({ label: m("raw", { text: c.channel }), value: c.afterAds, unit: "money", highlight: c.channel === ch })),
     },
     assumptions: [
-      `Results scale in a straight line when ${L.channel} spend is cut by ${round(p.ad.reallocationShare * 100)}%.`,
+      m("ad.assume.linear", { channel: ch, share: pct(p.ad.reallocationShare) }),
       B
-        ? `New money in ${B.channel} earns only ${round(p.ad.efficiency.base * 100)}% of today's return (range ${round(p.ad.efficiency.low * 100)}–${round(p.ad.efficiency.high * 100)}%), and its budget grows by at most ${round(p.ad.maxScaleUp * 100)}%.`
-        : "No channel has room to absorb the moved budget, so it is simply saved.",
-      `Payment fees are ${(p.paymentFeeRate * 100).toFixed(1)}% of net revenue.`,
-      `Based on the average of the last ${n} months.`,
+        ? m("ad.assume.move", {
+            channel: B.channel,
+            eff: pct(p.ad.efficiency.base),
+            low: pct(p.ad.efficiency.low),
+            high: pct(p.ad.efficiency.high),
+            scale: pct(p.ad.maxScaleUp),
+          })
+        : m("ad.assume.noMove"),
+      m("ad.assume.fees", { rate: pct(p.paymentFeeRate) }),
+      m("assume.window", { n: String(n) }),
     ],
-    limitations: [
-      "Sales are credited to the channel recorded on the order (last-click). Channels that start journeys may be under-credited.",
-      "Customers who come back later to buy again are not counted toward the channel that first brought them.",
-    ],
+    limitations: [m("ad.limit.lastClick"), m("ad.limit.repeat")],
     confidence: scoreConfidence({ monthsOfHistory: history.length, completeness, cv: coefficientOfVariation(spendSeries) }),
-    risk:
-      spendCut > totalSpend * 0.3
-        ? { level: "high", reason: "The change moves more than 30% of all ad spend at once. Shift it in stages." }
-        : { level: "medium", reason: "Cutting spend can lower new-customer volume. Shift the budget in steps and watch weekly results." },
+    risk: spendCut > totalSpend * 0.3 ? { level: "high", reason: m("ad.risk.high") } : { level: "medium", reason: m("ad.risk.medium") },
     facts: {
-      channel: L.channel,
+      channel: ch,
       better_channel: B?.channel ?? "none",
       roas: q("ROAS", L.roas, "ratio"),
       return_rate: q("Return rate", L.returnRate, "percent"),

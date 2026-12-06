@@ -44,7 +44,7 @@ describe("analysis and workflow", () => {
     expect(await runAnalysis({ ...org, aiEnabled: false })).toEqual({ ok: true, findings: 3 });
     const opps = await listOpportunities(org.id, "simulated");
     expect(opps.map((o) => o.analyzer).sort()).toEqual(["ad_spend", "inventory", "ops_cost"]);
-    expect(opps.every((o) => o.narrativeSource === "template" && o.status === "new" && o.detected)).toBe(true);
+    expect(opps.every((o) => o.narrative.he.source === "template" && o.narrative.en.source === "template" && o.status === "new" && o.detected)).toBe(true);
     const [run] = await db()<{ status: string; findingsCount: number }[]>`select status, findings_count from analysis_runs where org_id = ${org.id}`;
     expect(run).toEqual({ status: "succeeded", findingsCount: 3 });
   });
@@ -56,9 +56,9 @@ describe("analysis and workflow", () => {
     const [opp] = await listOpportunities(org.id, "simulated");
 
     expect(await transition(org.id, userId, opp.id, "accept", {})).toEqual({ ok: true });
-    expect(await transition(org.id, userId, opp.id, "implement", {})).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await transition(org.id, userId, opp.id, "implement", {})).toMatchObject({ ok: false, error: { code: "missing_date" } });
     expect(await transition(org.id, userId, opp.id, "implement", { implementedOn: "2026-09-15" })).toEqual({ ok: true });
-    expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-08", actualImpact: 1, note: null })).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-08", actualImpact: 1, note: null })).toMatchObject({ ok: false, error: { code: "month_before_implementation" } });
     expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-09", actualImpact: 150_000, note: "first month" })).toEqual({ ok: true });
     expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-10", actualImpact: 210_000, note: null })).toEqual({ ok: true });
 
@@ -82,7 +82,7 @@ describe("analysis and workflow", () => {
     const [opp] = await listOpportunities(org.id, "simulated");
     expect(await transition(org.id, userId, opp.id, "implement", { implementedOn: "2026-10-01" })).toMatchObject({ ok: false, error: { code: "invalid_transition" } });
     expect(await transition(org.id, userId, opp.id, "reopen", {})).toMatchObject({ ok: false, error: { code: "invalid_transition" } });
-    expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-10", actualImpact: 1, note: null })).toMatchObject({ ok: false, error: { code: "invalid_transition" } });
+    expect(await recordOutcome(org.id, userId, opp.id, { month: "2026-10", actualImpact: 1, note: null })).toMatchObject({ ok: false, error: { code: "not_implemented" } });
     expect((await getOpportunity(org.id, opp.id))!.status).toBe("new");
   });
 });

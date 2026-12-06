@@ -3,12 +3,13 @@ import { runEngine } from "@/engine";
 import { PROFILES } from "@/engine/profiles";
 import { generateSimulated } from "@/integrations/simulated";
 import type { Calculation, Datasets, Finding } from "@/domain/types";
+import { renderMsg } from "@/i18n/engine";
 
 const retail = PROFILES.retail_ecommerce;
 const services = PROFILES.professional_services;
 const retailData = () => generateSimulated("retail_ecommerce", 42, "2026-11");
 const byAnalyzer = (fs: Finding[], a: Finding["analyzer"]) => fs.find((f) => f.analyzer === a);
-const resultOf = (f: Finding, labelStart: string): Calculation => f.calculations.find((c) => c.label.startsWith(labelStart))!;
+const resultOf = (f: Finding, labelStart: string): Calculation => f.calculations.find((c) => renderMsg(c.label, "en", "USD").startsWith(labelStart))!;
 
 describe("engine golden results (retail, seed 42, ending 2026-11)", () => {
   const result = runEngine(retailData(), retail);
@@ -84,7 +85,8 @@ describe("professional services profile", () => {
   it("skips inventory with a reason, still finds ad and ops opportunities", () => {
     const inv = result.coverage.find((c) => c.analyzer === "inventory")!;
     expect(inv.status).toBe("not_applicable");
-    expect(inv.reason).toMatch(/professional services/);
+    expect(renderMsg(inv.reason, "en", "USD")).toMatch(/professional services/);
+    expect(renderMsg(inv.reason, "he", "ILS")).toMatch(/שירותים מקצועיים/);
     expect(result.findings.map((f) => f.key)).toEqual(["ad_spend:LinkedIn Ads", "ops_cost:small_orders"]);
   });
 

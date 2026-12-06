@@ -70,10 +70,12 @@ export interface Table {
   rows: string[][];
 }
 export type Mapping = Record<string, number | null>; // field key → column index
+/** Language-neutral; the UI renders the sentence. `field` is a field key ("columns" for missing columns). */
 export interface RowError {
-  row: number; // 1-based data row (header excluded)
+  row: number; // 1-based data row (header excluded); 0 for missing columns
   field: string;
-  message: string;
+  code: "empty" | "not_month" | "not_amount" | "not_whole_number" | "missing_columns";
+  value: string; // the bad cell, or the missing field keys joined with ","
 }
 
 const MAX_ROWS = 20_000;
@@ -136,8 +138,11 @@ const valid = (y: number, mo: number) => (y >= 2000 && y <= 2100 && mo >= 1 && m
 export function validateRows(category: Category, table: Table, mapping: Mapping) {
   const fields = FIELDS[category];
   const errors: RowError[] = [];
-  const missing = fields.filter((fl) => fl.required && mapping[fl.key] == null).map((fl) => fl.label);
-  if (missing.length) return { records: [], errors: [{ row: 0, field: "columns", message: `Choose a column for: ${missing.join(", ")}` }] };
+  const missing = fields.filter((fl) => fl.required && mapping[fl.key] == null).map((fl) => fl.key);
+  if (missing.length) {
+    errors.push({ row: 0, field: "columns", code: "missing_columns", value: missing.join(",") });
+    return { records: [], errors };
+  }
 
   const records: Record<string, unknown>[] = [];
   table.rows.forEach((cells, i) => {
@@ -146,12 +151,12 @@ export function validateRows(category: Category, table: Table, mapping: Mapping)
     for (const fl of fields) {
       const idx = mapping[fl.key];
       const raw = idx == null ? "" : String(cells[idx] ?? "").trim();
-      const fail = (message: string) => {
+      const fail = (code: RowError["code"]) => {
         ok = false;
-        if (errors.length < 50) errors.push({ row: i + 1, field: fl.label, message });
+        if (errors.length < 50) errors.push({ row: i + 1, field: fl.key, code, value: raw });
       };
       if (raw === "") {
-        if (fl.required) fail("is empty");
+        if (fl.required) fail("empty");
         else rec[fl.key] = defaultFor(fl);
         continue;
       }
@@ -159,18 +164,18 @@ export function validateRows(category: Category, table: Table, mapping: Mapping)
         case "month": {
           const m = parseMonth(raw);
           if (m) rec[fl.key] = m;
-          else fail(`"${raw}" is not a month (use YYYY-MM)`);
+          else fail("not_month");
           break;
         }
         case "money": {
           const c = toCents(raw);
-          if (c == null) fail(`"${raw}" is not an amount`);
+          if (c == null) fail("not_amount");
           else rec[fl.key] = c;
           break;
         }
         case "int": {
           const n = Number(raw.replace(/,/g, ""));
-          if (!Number.isFinite(n) || n < 0) fail(`"${raw}" is not a whole number`);
+          if (!Number.isFinite(n) || n < 0) fail("not_whole_number");
           else rec[fl.key] = Math.round(n);
           break;
         }

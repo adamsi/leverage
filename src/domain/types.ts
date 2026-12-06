@@ -12,6 +12,7 @@ export const CATEGORY_INFO: Record<Category, { label: string; hint: string }> = 
 
 export type DataMode = "simulated" | "real";
 export type Level = "low" | "medium" | "high";
+export type Area = "sales" | "marketing" | "inventory" | "finance" | "operations" | "customers";
 export type AnalyzerId = "ad_spend" | "inventory" | "ops_cost";
 export type OpportunityStatus = "new" | "accepted" | "rejected" | "implemented";
 
@@ -74,14 +75,29 @@ export interface Quantity {
   value: number; // money in cents, percent as a fraction (0.25 = 25%)
   unit: Unit;
 }
+
+/**
+ * Language-neutral text from the engine: a message key (see src/engine/messages.ts) plus
+ * parameters. Rendered per locale at display time, so stored findings work in every language.
+ * A Quantity param is formatted with the org currency; a Msg param is rendered recursively.
+ */
+export interface Msg {
+  key: string;
+  params?: Record<string, string | number | Quantity | Msg>;
+}
+export interface CalcValue {
+  label: Msg;
+  value: number;
+  unit: Unit;
+}
 export interface Calculation {
-  label: string;
-  formula: string;
-  inputs: Quantity[];
-  result: Quantity;
+  label: Msg;
+  formula: Msg;
+  inputs: CalcValue[];
+  result: CalcValue;
 }
 export interface DataPoint {
-  label: string;
+  label: Msg;
   value: number;
   unit: Unit;
   highlight?: boolean;
@@ -91,16 +107,16 @@ export interface Finding {
   key: string; // analyzer:subject
   analyzer: AnalyzerId;
   subject: string;
-  areas: string[];
+  areas: Area[];
   impact: { monthly: Cents; low: Cents; high: Cents };
   calculations: Calculation[];
-  chart: { title: string; points: DataPoint[] };
-  assumptions: string[];
-  limitations: string[];
-  confidence: { score: number; level: Level; drivers: string[] };
-  risk: { level: Level; reason: string };
-  /** The only numbers an AI explanation may cite. */
-  facts: Record<string, string | Quantity>;
+  chart: { title: Msg; points: DataPoint[] };
+  assumptions: Msg[];
+  limitations: Msg[];
+  confidence: { score: number; level: Level; drivers: Msg[] };
+  risk: { level: Level; reason: Msg };
+  /** The only numbers an AI explanation may cite. Msg facts are rendered in the explanation's language. */
+  facts: Record<string, string | Quantity | Msg>;
 }
 
 export interface MonthMetrics {
@@ -122,7 +138,7 @@ export interface OverviewMetrics {
 export interface CoverageItem {
   analyzer: AnalyzerId;
   status: "finding" | "no_issue" | "not_applicable";
-  reason: string;
+  reason: Msg;
 }
 
 export interface EngineResult {
@@ -137,3 +153,5 @@ export interface Narrative {
   rootCause: string;
   recommendedAction: string;
 }
+/** Explanations are stored for every locale, each with where it came from. */
+export type LocalizedNarratives = Record<"he" | "en", Narrative & { source: "ai" | "template" }>;

@@ -1,5 +1,7 @@
+import { getI18n } from "@/i18n/server";
 import { ButtonLink, EmptyState } from "@/components/ui";
 
-export default function NotFound() {
-  return <EmptyState title="Not found" body="This page doesn't exist, or it belongs to another business." action={<ButtonLink href="/dashboard">Back to dashboard</ButtonLink>} />;
+export default async function NotFound() {
+  const { t } = await getI18n();
+  return <EmptyState title={t.app.notFound.title} body={t.app.notFound.body} action={<ButtonLink href="/dashboard">{t.app.notFound.back}</ButtonLink>} />;
 }

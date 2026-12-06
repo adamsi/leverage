@@ -1,36 +1,41 @@
 import { requireContext } from "@/server/auth";
 import { PROFILES } from "@/engine/profiles";
 import { resyncDemoAction } from "@/server/actions/analysis";
+import { getI18n } from "@/i18n/server";
 import { ActionButton } from "@/components/action-button";
 import { SettingsForm } from "@/components/settings-form";
 import { Card, PageHeader } from "@/components/ui";
 
-export const metadata = { title: "Settings" };
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: t.app.settings.title };
+}
 
 export default async function SettingsPage() {
-  const { org } = await requireContext();
+  const [{ org }, { t }] = await Promise.all([requireContext(), getI18n()]);
+  const s = t.app.settings;
   return (
     <>
-      <PageHeader title="Settings" subtitle="Your business profile and how Leverage explains its findings." />
+      <PageHeader title={s.title} subtitle={s.subtitle} />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <h2 className="mb-5 text-2xl font-semibold">Business profile</h2>
+          <h2 className="mb-5 text-2xl font-semibold">{s.profileTitle}</h2>
           <SettingsForm
             initial={{ name: org.name, industryProfile: org.industryProfile, currency: org.currency, aiEnabled: org.aiEnabled }}
-            profiles={Object.values(PROFILES).map((p) => ({ id: p.id, label: p.label }))}
+            profiles={Object.values(PROFILES).map((p) => ({ id: p.id, label: t.common.profile[p.id] }))}
           />
         </Card>
         <div className="space-y-6">
           <Card>
-            <h2 className="text-xl font-semibold">Demo data</h2>
-            <p className="mt-2 text-muted">Regenerate the simulated business and re-run the analysis. Your own files are not touched.</p>
-            <div className="mt-4"><ActionButton action={resyncDemoAction} label="Reset demo data" pendingLabel="Resetting…" variant="secondary" /></div>
+            <h2 className="text-xl font-semibold">{s.demoTitle}</h2>
+            <p className="mt-2 text-muted">{s.demoBody}</p>
+            <div className="mt-4"><ActionButton action={resyncDemoAction} label={s.resetDemo} pendingLabel={s.resetting} variant="secondary" /></div>
           </Card>
           <Card>
-            <h2 className="text-xl font-semibold">About this build</h2>
+            <h2 className="text-xl font-semibold">{s.aboutTitle}</h2>
             <dl className="mt-2 space-y-1 text-muted">
-              <div className="flex justify-between"><dt>Version</dt><dd className="font-mono">{process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local"}</dd></div>
-              <div className="flex justify-between"><dt>Data used now</dt><dd>{org.dataMode === "simulated" ? "Demo (simulated)" : "Your data"}</dd></div>
+              <div className="flex justify-between"><dt>{s.version}</dt><dd className="font-mono">{process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? s.local}</dd></div>
+              <div className="flex justify-between"><dt>{s.dataNow}</dt><dd>{org.dataMode === "simulated" ? s.dataDemo : s.dataMine}</dd></div>
             </dl>
           </Card>
         </div>

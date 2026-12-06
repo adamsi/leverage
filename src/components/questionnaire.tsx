@@ -1,46 +1,49 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { BUSINESS_MODELS, CHANNELS, CONCERNS, INDUSTRIES, REVENUE_BANDS, SYSTEMS, type OnboardingAnswers } from "@/domain/onboarding";
+import { BUSINESS_MODELS, CHANNELS, CONCERNS, INDUSTRIES, REVENUE_BANDS, START_OPTIONS, SYSTEMS, type OnboardingAnswers } from "@/domain/onboarding";
 import { CURRENCIES } from "@/domain/money";
+import { useI18n } from "@/i18n/client";
+import type { Dictionary } from "@/i18n/dictionaries";
 import { submitOnboarding } from "@/server/actions/onboarding";
 import { LogoMark } from "./brand";
+import { LanguageSwitch } from "./language-switch";
 import { Button, cx } from "./ui";
 
 type Answers = Omit<OnboardingAnswers, "start"> & { start: OnboardingAnswers["start"] | "" };
+type Labels = Record<string, string>;
 type Step =
-  | { key: "businessName"; kind: "text"; q: string; help: string; placeholder: string }
-  | { key: "industry" | "businessModel" | "revenueBand" | "concern"; kind: "single"; q: string; help: string; options: string[]; free?: string; optional?: boolean }
-  | { key: "channels" | "systems"; kind: "multi"; q: string; help: string; options: string[]; free: string }
-  | { key: "currency"; kind: "currency"; q: string; help: string }
-  | { key: "start"; kind: "start"; q: string; help: string };
+  | { key: "businessName"; kind: "text" }
+  | { key: "industry" | "businessModel" | "revenueBand" | "concern"; kind: "single"; options: readonly string[]; labels: Labels; free?: boolean; optional?: boolean }
+  | { key: "channels" | "systems"; kind: "multi"; options: readonly string[]; labels: Labels }
+  | { key: "currency"; kind: "currency" }
+  | { key: "start"; kind: "start" };
 
-const STEPS: Step[] = [
-  { key: "businessName", kind: "text", q: "What's your business called?", help: "We'll use it on your dashboard.", placeholder: "e.g. Northwind Outfitters" },
-  { key: "industry", kind: "single", q: "What kind of business is it?", help: "This sets which checks we run and what “normal” looks like.", options: INDUSTRIES.map((i) => i.label), free: "Something else — describe it" },
-  { key: "businessModel", kind: "single", q: "How do you sell?", help: "Pick the closest one.", options: BUSINESS_MODELS, free: "Describe it", optional: true },
-  { key: "revenueBand", kind: "single", q: "Roughly how much do you sell each month?", help: "A rough range is fine. It's only used for context.", options: REVENUE_BANDS, optional: true },
-  { key: "channels", kind: "multi", q: "Where do customers find you?", help: "Pick all that apply.", options: CHANNELS, free: "Other channels" },
-  { key: "systems", kind: "multi", q: "Which tools do you use today?", help: "Pick all that apply. You can export CSV files from most of them.", options: SYSTEMS, free: "Other tools" },
-  { key: "concern", kind: "single", q: "What worries you most about profit?", help: "We'll keep it in mind.", options: CONCERNS, free: "Tell us in your own words", optional: true },
-  { key: "currency", kind: "currency", q: "Which currency do you report in?", help: "All amounts will be shown in it." },
-  { key: "start", kind: "start", q: "How would you like to start?", help: "You can add the others any time." },
+const stepsFor = (t: Dictionary["onboarding"]): Step[] => [
+  { key: "businessName", kind: "text" },
+  { key: "industry", kind: "single", options: INDUSTRIES.map((i) => i.id), labels: t.industries, free: true },
+  { key: "businessModel", kind: "single", options: BUSINESS_MODELS, labels: t.businessModels, free: true, optional: true },
+  { key: "revenueBand", kind: "single", options: REVENUE_BANDS, labels: t.revenueBands, optional: true },
+  { key: "channels", kind: "multi", options: CHANNELS, labels: t.channels },
+  { key: "systems", kind: "multi", options: SYSTEMS, labels: t.systems },
+  { key: "concern", kind: "single", options: CONCERNS, labels: t.concerns, free: true, optional: true },
+  { key: "currency", kind: "currency" },
+  { key: "start", kind: "start" },
 ];
-
-const START = [
-  { id: "demo", title: "Explore with demo data", body: "See Leverage on a realistic simulated business like yours. Clearly labelled Simulated." },
-  { id: "upload", title: "Upload files", body: "CSV or Excel exports from your shop, ads, inventory or accounting tools." },
-  { id: "gmail", title: "Connect Gmail", body: "Import reports and exports that arrive as email attachments." },
-] as const;
 
 export function Questionnaire() {
   const router = useRouter();
+  const { locale, t: dict } = useI18n();
+  const t = dict.onboarding;
+  const STEPS = stepsFor(t);
   const [i, setI] = useState(0);
-  const [a, setA] = useState<Answers>({ businessName: "", industry: "", businessModel: "", revenueBand: "", channels: [], systems: [], concern: "", currency: "USD", start: "" });
+  const [a, setA] = useState<Answers>({ businessName: "", industry: "", businessModel: "", revenueBand: "", channels: [], systems: [], concern: "", currency: locale === "he" ? "ILS" : "USD", start: "" });
   const [free, setFree] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const step = STEPS[i];
+  const text = t.q[step.key] as { q: string; help: string; placeholder?: string; free?: string };
+  const freeLabel = step.kind === "multi" || (step.kind === "single" && step.free) ? text.free : undefined;
   const last = i === STEPS.length - 1;
 
   const value = (k: string) => (a as unknown as Record<string, unknown>)[k];
@@ -69,21 +72,22 @@ export function Questionnaire() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-surface">
-      <div className="pointer-events-none absolute -right-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-brand-bright/15 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[30rem] w-[30rem] rounded-full bg-violet/15 blur-3xl" />
+      <div className="pointer-events-none absolute -end-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-brand-bright/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -start-40 h-[30rem] w-[30rem] rounded-full bg-violet/15 blur-3xl" />
       <div className="relative mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-8 sm:px-8">
         <header className="flex items-center gap-3">
           <LogoMark className="h-9 w-9" id="ob-mark" />
           <span className="font-display text-2xl font-semibold">Leverage</span>
-          <span className="ml-auto text-muted num">{i + 1} / {STEPS.length}</span>
+          <span className="ms-auto text-muted num">{t.stepOf(i + 1, STEPS.length)}</span>
+          <LanguageSwitch />
         </header>
-        <div className="mt-5 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1} aria-label="Progress">
+        <div className="mt-5 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1} aria-label={t.progress}>
           <div className="h-full rounded-full bg-brand-gradient transition-all duration-500" style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} />
         </div>
 
         <section key={step.key} className="flex flex-1 flex-col justify-center py-10 animate-[fadeUp_.35s_ease-out]">
-          <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{step.q}</h1>
-          <p className="mt-3 text-lg text-muted">{step.help}</p>
+          <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{text.q}</h1>
+          <p className="mt-3 text-lg text-muted">{text.help}</p>
 
           <div className="mt-8">
             {step.kind === "text" && (
@@ -92,9 +96,9 @@ export function Questionnaire() {
                 value={a.businessName}
                 onChange={(e) => set("businessName", e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && answered && next()}
-                placeholder={step.placeholder}
+                placeholder={text.placeholder}
                 maxLength={80}
-                aria-label={step.q}
+                aria-label={text.q}
                 className="w-full rounded-2xl border-2 border-line bg-white px-6 py-5 text-2xl outline-none focus:border-brand"
               />
             )}
@@ -123,21 +127,21 @@ export function Questionnaire() {
                           selected ? "border-brand bg-brand text-white shadow-[var(--shadow-lift)]" : "border-line bg-white hover:border-brand/50",
                         )}
                       >
-                        {o}
+                        {step.labels[o]}
                       </button>
                     );
                   })}
                 </div>
-                {step.free && (
+                {freeLabel && (
                   <input
                     value={free[step.key] ?? ""}
                     onChange={(e) => {
                       setFree((f) => ({ ...f, [step.key]: e.target.value }));
                       if (step.kind === "single") set(step.key, e.target.value);
                     }}
-                    placeholder={step.free}
+                    placeholder={freeLabel}
                     maxLength={step.key === "concern" ? 300 : 120}
-                    aria-label={step.free}
+                    aria-label={freeLabel}
                     className="mt-4 w-full rounded-2xl border-2 border-dashed border-line bg-white/70 px-5 py-4 text-lg outline-none focus:border-brand"
                   />
                 )}
@@ -157,11 +161,11 @@ export function Questionnaire() {
 
             {step.kind === "start" && (
               <div className="grid gap-4 sm:grid-cols-3">
-                {START.map((s) => (
-                  <button key={s.id} type="button" aria-pressed={a.start === s.id} onClick={() => set("start", s.id)}
-                    className={cx("flex flex-col gap-2 rounded-3xl border-2 p-6 text-left transition", a.start === s.id ? "border-brand bg-white shadow-[var(--shadow-lift)] ring-4 ring-brand/15" : "border-line bg-white hover:border-brand/50")}>
-                    <span className="text-xl font-semibold">{s.title}</span>
-                    <span className="text-muted">{s.body}</span>
+                {START_OPTIONS.map((id) => (
+                  <button key={id} type="button" aria-pressed={a.start === id} onClick={() => set("start", id)}
+                    className={cx("flex flex-col gap-2 rounded-3xl border-2 p-6 text-start transition", a.start === id ? "border-brand bg-white shadow-[var(--shadow-lift)] ring-4 ring-brand/15" : "border-line bg-white hover:border-brand/50")}>
+                    <span className="text-xl font-semibold">{t.startOptions[id].title}</span>
+                    <span className="text-muted">{t.startOptions[id].body}</span>
                   </button>
                 ))}
               </div>
@@ -171,11 +175,11 @@ export function Questionnaire() {
         </section>
 
         <footer className="flex items-center justify-between gap-3 pb-4">
-          <Button variant="ghost" size="lg" onClick={() => setI(i - 1)} disabled={i === 0 || pending}>← Back</Button>
+          <Button variant="ghost" size="lg" onClick={() => setI(i - 1)} disabled={i === 0 || pending}>{t.back}</Button>
           <div className="flex gap-3">
-            {optional && !last && <Button variant="secondary" size="lg" onClick={() => setI(i + 1)}>Skip</Button>}
+            {optional && !last && <Button variant="secondary" size="lg" onClick={() => setI(i + 1)}>{t.skip}</Button>}
             <Button size="lg" onClick={next} disabled={(!answered && !optional) || pending}>
-              {pending ? (a.start === "demo" ? "Building your dashboard…" : "Setting up…") : last ? "Start" : "Continue →"}
+              {pending ? (a.start === "demo" ? t.buildingDemo : t.settingUp) : last ? t.start : t.continue}
             </Button>
           </div>
         </footer>

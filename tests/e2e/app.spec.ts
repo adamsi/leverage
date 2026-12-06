@@ -7,19 +7,44 @@ import { USER_FILE } from "./global-setup";
  * One journey through the whole MVP with a real Clerk user, in order:
  * landing → sign in → onboarding → dashboard → opportunities → detail → accept/implement/outcomes →
  * results → reject/reopen → data sources (CSV upload) → settings profile switch → mobile.
- * Screenshots of each main page go to docs/screenshots (deviceScaleFactor 2).
+ * The journey runs in English (stable selectors); Hebrew is the default, checked separately, and a
+ * final pass captures every page in Hebrew. Screenshots: docs/screenshots (Hebrew), docs/screenshots/en.
  */
 test.describe.configure({ mode: "serial" });
 
 const SHOTS = "docs/screenshots";
+const BASE = "http://localhost:3000";
 let page: Page;
+let lang: "he" | "en" = "en";
+
+const setLang = async (l: "he" | "en") => {
+  lang = l;
+  await page.context().addCookies([{ name: "lang", value: l, url: BASE }]);
+};
 
 test.beforeAll(async ({ browser }) => {
   const ctx = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });
   page = await ctx.newPage();
+  await setLang("en");
 });
 
-const shot = (name: string, fullPage = true) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
+const shot = (name: string, fullPage = true) =>
+  page.screenshot({ path: `${SHOTS}/${lang === "he" ? "" : "en/"}${name}.png`, fullPage });
+
+test("Hebrew is the default and the toggle switches to English", async ({ browser }) => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  await p.goto("/");
+  await expect(p.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(p.locator("html")).toHaveAttribute("lang", "he");
+  await expect(p.getByRole("heading", { level: 1 })).toContainText(/[\u0590-\u05FF]/);
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: `${SHOTS}/landing.png` });
+  await p.getByRole("button", { name: "Switch language to English" }).first().click();
+  await expect(p.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(p.locator("html")).toHaveAttribute("lang", "en");
+  await ctx.close();
+});
 
 test("landing page", async () => {
   await page.goto("/");
@@ -36,11 +61,18 @@ test("sign in with Clerk and complete onboarding", async () => {
   await clerk.signIn({ page, emailAddress: email });
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/onboarding/);
+  // Hebrew screenshot of the first question, then continue in English.
+  await setLang("he");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.getByRole("textbox").first().fill("נורת׳ווינד");
+  await shot("onboarding", false);
+  await setLang("en");
+  await page.reload();
 
   await page.getByLabel("What's your business called?").fill("Northwind Outfitters");
   await page.getByRole("button", { name: "Continue →" }).click();
   await page.getByRole("button", { name: "Online store" }).click();
-  await shot("onboarding", false);
   await page.getByRole("button", { name: "Continue →" }).click();
   await page.getByRole("button", { name: "Online", exact: true }).click();
   await page.getByRole("button", { name: "Continue →" }).click();
@@ -176,8 +208,42 @@ test("mobile dashboard", async ({ browser }) => {
   await expect(m.getByText("Monthly revenue", { exact: true })).toBeVisible();
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await m.screenshot({ path: `${SHOTS}/dashboard-mobile.png`, fullPage: true });
+  await m.screenshot({ path: `${SHOTS}/en/dashboard-mobile.png`, fullPage: true });
   await m.getByRole("button", { name: "Menu" }).click();
   await expect(m.getByRole("link", { name: "Results" }).last()).toBeVisible();
+  await mobile.close();
+});
+
+test("every main page in Hebrew (default language)", async ({ browser }) => {
+  await setLang("he");
+  await page.goto("/dashboard");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("region").first()).toContainText(/[\u0590-\u05FF]/);
+  await shot("dashboard");
+  await page.goto("/opportunities");
+  await shot("opportunities");
+  await page.locator('main a[href^="/opportunities/"]').first().click();
+  await expect(page.locator("h1")).toContainText(/[\u0590-\u05FF]/);
+  await shot("opportunity-detail");
+  await page.goto("/data-sources");
+  await shot("data-sources");
+  await page.goto("/results");
+  await shot("results");
+  await page.goto("/settings");
+  await shot("settings", false);
+
+  const mobile = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    storageState: await page.context().storageState(),
+  });
+  const m = await mobile.newPage();
+  await setupClerkTestingToken({ page: m });
+  await m.goto("/dashboard");
+  await expect(m.locator("html")).toHaveAttribute("dir", "rtl");
+  expect(await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await m.screenshot({ path: `${SHOTS}/dashboard-mobile.png`, fullPage: true });
   await mobile.close();
 });

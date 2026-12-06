@@ -20,6 +20,14 @@ Single Next.js 16 App Router app (TypeScript strict, Tailwind v4). Dependencies 
 
 Hard rules: AI never produces numbers (guard rejects any number not in `finding.facts`, then the template is used); simulated and real data are never mixed (`organizations.data_mode`, opportunity key `mode:analyzer:subject`); every query is scoped by `org_id` resolved server-side; money is integer cents.
 
+## Languages (Hebrew default, English toggle)
+
+- Locale comes from the `lang` cookie (default `he`), read by `getI18n()` (`src/i18n/server.ts`) in server code and `useI18n()` (`src/i18n/client.tsx`) in client code. Same URLs for both languages; `<LanguageSwitch />` sets the cookie. Root layout sets `<html lang dir>` and Clerk's Hebrew localization.
+- UI text lives in `src/i18n/{common,app,landing,onboarding}.ts` as `{ en, he }` with `he: typeof en`, so a missing Hebrew string is a type error.
+- Engine text is language-neutral: analyzers emit `Msg {key, params}`; sentences for both languages are in `src/engine/messages.ts`; render with `renderMsg(msg, locale, currency)`. Stored findings therefore display in either language without re-running.
+- Explanations are generated for both languages on every analysis run and stored as `opportunities.narrative = { he, en }` (each with its `source`). `narrative_source` is "ai" only when both are AI.
+- RTL: use logical Tailwind classes (`ms/me`, `ps/pe`, `start/end`, `text-start/end`); wrap signed numbers in `<bdi>`; charts render `dir="ltr"` internally. Onboarding presets are stored as ids, not labels. Hebrew pre-selects ILS.
+
 ## Persistence
 
 Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false` (Supabase transaction pooler :6543). Schema is `db/schema.sql` (CREATE ... IF NOT EXISTS only), applied by `scripts/db-apply.mts` in `vercel-build`, never at request time. Main tables: users, organizations, org_members, data_sources (kind simulated|upload|gmail per category), sync_runs, four fact tables, analysis_runs (result jsonb holds metrics + coverage), opportunities, opportunity_events, outcomes, narrations (AI cache).

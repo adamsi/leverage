@@ -13,7 +13,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 /** Reads the file from the form: an uploaded file, or a Gmail attachment reference. */
 async function readInput(fd: FormData, clerkUserId: string) {
   const category = String(fd.get("category")) as Category;
-  if (!CATEGORIES.includes(category)) throw new ImportError("invalid_input", "Choose what kind of data this is.");
+  if (!CATEGORIES.includes(category)) throw new ImportError("no_category", "Choose what kind of data this is.");
   const messageId = fd.get("messageId");
   if (messageId) {
     const token = await googleToken(clerkUserId);
@@ -22,7 +22,7 @@ async function readInput(fd: FormData, clerkUserId: string) {
     return { category, kind: "gmail" as const, name: String(fd.get("fileName")), bytes };
   }
   const file = fd.get("file");
-  if (!(file instanceof File) || file.size === 0) throw new ImportError("invalid_input", "Choose a file to upload.");
+  if (!(file instanceof File) || file.size === 0) throw new ImportError("no_file", "Choose a file to upload.");
   if (file.size > MAX_BYTES) throw new ImportError("file_too_large", "Files can be up to 4 MB.");
   return { category, kind: "upload" as const, name: file.name, bytes: Buffer.from(await file.arrayBuffer()) };
 }
@@ -30,7 +30,7 @@ async function readInput(fd: FormData, clerkUserId: string) {
 export interface Preview {
   headers: string[];
   mapping: Mapping;
-  fields: { key: string; label: string; required: boolean }[];
+  fields: { key: string; required: boolean }[];
   sample: string[][];
   totalRows: number;
   validRows: number;
@@ -48,7 +48,7 @@ export async function previewImport(fd: FormData): Promise<ActionResult<Preview>
     return ok({
       headers: table.headers,
       mapping,
-      fields: FIELDS[input.category].map(({ key, label, required }) => ({ key, label, required })),
+      fields: FIELDS[input.category].map(({ key, required }) => ({ key, required })),
       sample: table.rows.slice(0, 5),
       totalRows: table.rows.length,
       validRows: records.length,

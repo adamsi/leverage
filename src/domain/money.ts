@@ -24,7 +24,7 @@ export function formatPercent(fraction: number, digits = 0): string {
   return `${(fraction * 100).toFixed(digits)}%`;
 }
 
-export function formatQuantity(q: Pick<Quantity, "value" | "unit">, currency: string): string {
+export function formatQuantity(q: Pick<Quantity, "value" | "unit">, currency: string, locale: "he" | "en" = "en"): string {
   switch (q.unit) {
     case "money":
       return formatMoney(q.value, currency, { cents: Math.abs(q.value) < 1000 && q.value % 100 !== 0 });
@@ -33,7 +33,7 @@ export function formatQuantity(q: Pick<Quantity, "value" | "unit">, currency: st
     case "ratio":
       return `${q.value.toFixed(1)}x`;
     case "days":
-      return `${Math.round(q.value)} days`;
+      return locale === "he" ? `${Math.round(q.value)} ימים` : `${Math.round(q.value)} days`;
     case "count":
       return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(q.value);
   }

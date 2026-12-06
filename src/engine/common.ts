@@ -1,4 +1,5 @@
-import type { Level, Quantity, Unit } from "@/domain/types";
+import type { CalcValue, Level, Msg, Quantity, Unit } from "@/domain/types";
+import type { EngineKey } from "./messages";
 
 export const ENGINE_VERSION = "engine-1";
 export const WINDOW_MONTHS = 3;
@@ -6,6 +7,12 @@ export const WINDOW_MONTHS = 3;
 export const sum = <T>(rows: T[], f: (r: T) => number) => rows.reduce((s, r) => s + f(r), 0);
 export const uniqueSorted = (xs: string[]) => [...new Set(xs)].sort();
 export const q = (name: string, value: number, unit: Unit): Quantity => ({ name, value, unit });
+/** Language-neutral text (see messages.ts). */
+export const m = (key: EngineKey, params?: Msg["params"]): Msg => (params ? { key, params } : { key });
+export const cv = (label: Msg, value: number, unit: Unit): CalcValue => ({ label, value, unit });
+/** A bare formatted value for message params, e.g. pct(0.5) → "50%". */
+export const pct = (v: number) => q("", v, "percent");
+export const money = (cents: number) => q("", cents, "money");
 export const round = Math.round;
 
 /** The last `n` months present in the data (the "recent window" analyzers use). */
@@ -32,9 +39,9 @@ export function scoreConfidence(input: { monthsOfHistory: number; completeness: 
     score,
     level,
     drivers: [
-      `${input.monthsOfHistory} month${input.monthsOfHistory === 1 ? "" : "s"} of history (12 or more is best)`,
-      `Data is complete for ${round(input.completeness * 100)}% of the recent months checked`,
-      `Month-to-month variation of ${round(Math.min(input.cv, 1) * 100)}% (lower is steadier)`,
+      m("conf.history", { n: String(input.monthsOfHistory) }),
+      m("conf.complete", { pct: pct(input.completeness) }),
+      m("conf.variation", { pct: pct(Math.min(input.cv, 1)) }),
     ],
   };
 }

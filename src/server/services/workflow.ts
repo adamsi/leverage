@@ -2,7 +2,7 @@ import "server-only";
 import { nextStatus, type StatusAction } from "@/domain/opportunity-status";
 import { getOpportunity, setStatus, upsertOutcome } from "../stores/opportunities";
 
-export type WorkflowError = { code: "not_found" | "invalid_transition" | "conflict" | "invalid_input"; message: string };
+export type WorkflowError = { code: "not_found" | "invalid_transition" | "conflict" | "missing_date" | "not_implemented" | "month_before_implementation"; message: string };
 
 export async function transition(
   orgId: string,
@@ -16,7 +16,7 @@ export async function transition(
   const to = nextStatus(opp.status, action);
   if (!to) return { ok: false, error: { code: "invalid_transition", message: `Can't ${action} an opportunity that is ${opp.status}.` } };
   if (to === "implemented" && !opts.implementedOn)
-    return { ok: false, error: { code: "invalid_input", message: "Please choose the implementation date." } };
+    return { ok: false, error: { code: "missing_date", message: "Please choose the implementation date." } };
   const done = await setStatus(orgId, id, userId, opp.status, to, opts);
   return done ? { ok: true } : { ok: false, error: { code: "conflict", message: "It was just changed by someone else. Refresh and try again." } };
 }
@@ -30,9 +30,9 @@ export async function recordOutcome(
   const opp = await getOpportunity(orgId, id);
   if (!opp) return { ok: false, error: { code: "not_found", message: "Opportunity not found." } };
   if (opp.status !== "implemented" || !opp.implementedOn)
-    return { ok: false, error: { code: "invalid_transition", message: "Mark it implemented before recording results." } };
+    return { ok: false, error: { code: "not_implemented", message: "Mark it implemented before recording results." } };
   if (input.month < opp.implementedOn.slice(0, 7))
-    return { ok: false, error: { code: "invalid_input", message: "Results can only be recorded from the implementation month on." } };
+    return { ok: false, error: { code: "month_before_implementation", message: "Results can only be recorded from the implementation month on." } };
   await upsertOutcome(orgId, id, userId, input.month, input.actualImpact, input.note);
   return { ok: true };
 }

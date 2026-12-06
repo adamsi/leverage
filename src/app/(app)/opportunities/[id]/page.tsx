@@ -3,91 +3,100 @@ import { notFound } from "next/navigation";
 import { requireContext } from "@/server/auth";
 import { getOpportunity, listEvents, listOutcomes } from "@/server/stores/opportunities";
 import { formatMoney, formatQuantity } from "@/domain/money";
-import { STATUS_LABELS } from "@/domain/opportunity-status";
 import { summarizeResults } from "@/domain/results";
-import { ANALYZER_LABELS } from "@/engine";
+import type { Msg } from "@/domain/types";
+import { getI18n } from "@/i18n/server";
+import { intlLocale } from "@/i18n/config";
+import { renderMsg } from "@/i18n/engine";
 import { BarList, EstimateVsVerified } from "@/components/charts";
+import { SimulatedBadge } from "@/components/chips";
 import { DeleteOutcome, OutcomeForm, WorkflowControls } from "@/components/workflow";
 import { monthName } from "@/components/format";
-import { Card, Chip, SimulatedBadge, cap } from "@/components/ui";
+import { Card, Chip } from "@/components/ui";
 
-export const metadata = { title: "Opportunity" };
+export async function generateMetadata() {
+  const { locale } = await getI18n();
+  return { title: locale === "he" ? "הזדמנות" : "Opportunity" };
+}
 
 export default async function OpportunityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { org } = await requireContext();
+  const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
   const o = await getOpportunity(org.id, id);
   if (!o) notFound();
   const [events, outcomes] = await Promise.all([listEvents(org.id, o.id), listOutcomes(org.id, o.id)]);
   const f = o.finding;
   const cur = o.currency;
+  const c = t.common;
+  const d = c.detail;
+  const n = o.narrative[locale];
+  const msg = (m: Msg) => renderMsg(m, locale, cur);
+  const level = (l: keyof typeof c.level) => c.level[l];
   const result = summarizeResults([{ ...o, outcomes }], new Date()).rows[0];
 
   return (
     <article className="space-y-6">
-      <Link href="/opportunities" className="text-muted hover:text-ink">← All opportunities</Link>
+      <Link href="/opportunities" className="text-muted hover:text-ink">{d.back}</Link>
 
       <header className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <div className="mb-3 flex flex-wrap gap-2">
-            <Chip className="bg-brand/10 text-brand">{ANALYZER_LABELS[o.analyzer]}</Chip>
-            <Chip className="bg-surface text-ink-soft">{STATUS_LABELS[o.status]}</Chip>
+            <Chip className="bg-brand/10 text-brand">{c.analyzer[o.analyzer]}</Chip>
+            <Chip className="bg-surface text-ink-soft">{c.status[o.status]}</Chip>
             {o.dataMode === "simulated" && <SimulatedBadge />}
-            {!o.detected && <Chip className="bg-surface text-muted">No longer detected in the latest analysis</Chip>}
+            {!o.detected && <Chip className="bg-surface text-muted">{d.noLongerDetected}</Chip>}
           </div>
-          <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{o.narrative.title}</h1>
-          <p className="mt-4 text-xl text-ink-soft">{o.narrative.problem}</p>
-          <p className="mt-3 text-sm text-muted">
-            {o.narrativeSource === "ai" ? "AI-written explanation, checked: every number in it comes from the calculations below." : "Standard explanation, written from the calculations below."}
-          </p>
+          <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">{n.title}</h1>
+          <p className="mt-4 text-xl text-ink-soft">{n.problem}</p>
+          <p className="mt-3 text-sm text-muted">{n.source === "ai" ? d.aiExplained : d.templateExplained}</p>
         </div>
         <Card className="bg-brand-gradient text-white lg:col-span-2">
-          <p className="font-medium text-white/85">Estimated monthly impact</p>
-          <p className="num mt-2 font-display text-6xl font-semibold">{formatMoney(o.impactMonthly, cur)}</p>
-          <p className="num mt-2 text-white/85">Range {formatMoney(o.impactLow, cur)} – {formatMoney(o.impactHigh, cur)} per month</p>
-          <p className="mt-4 text-sm text-white/75">An estimate, not a verified result. Verified results are recorded after you implement it.</p>
+          <p className="font-medium text-white/85">{d.impactTitle}</p>
+          <p className="num mt-2 font-display text-6xl font-semibold"><bdi>{formatMoney(o.impactMonthly, cur)}</bdi></p>
+          <p className="num mt-2 text-white/85">{d.impactRange(formatMoney(o.impactLow, cur), formatMoney(o.impactHigh, cur))}</p>
+          <p className="mt-4 text-sm text-white/75">{d.impactNote}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Chip className="bg-white text-ink">{cap(o.riskLevel)} risk</Chip>
-            <Chip className="bg-white text-ink">{cap(o.confidenceLevel)} confidence · {o.confidenceScore}/100</Chip>
+            <Chip className="bg-white text-ink">{c.risk(level(o.riskLevel))}</Chip>
+            <Chip className="bg-white text-ink">{d.confidenceScore(c.confidence(level(o.confidenceLevel)), o.confidenceScore)}</Chip>
           </div>
         </Card>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="text-2xl font-semibold">Why it happens</h2>
-          <p className="mt-2 text-lg text-ink-soft">{o.narrative.rootCause}</p>
-          <p className="mt-4 text-sm text-muted">Areas involved: {f.areas.join(" · ")}</p>
+          <h2 className="text-2xl font-semibold">{d.why}</h2>
+          <p className="mt-2 text-lg text-ink-soft">{n.rootCause}</p>
+          <p className="mt-4 text-sm text-muted">{d.areas} {f.areas.map((a) => msg({ key: `area.${a}` })).join(" · ")}</p>
         </Card>
         <Card>
-          <h2 className="text-2xl font-semibold">What to do</h2>
-          <p className="mt-2 text-lg text-ink-soft">{o.narrative.recommendedAction}</p>
-          <p className="mt-4 text-sm text-muted"><strong className="text-ink-soft">{cap(o.riskLevel)} risk:</strong> {f.risk.reason}</p>
+          <h2 className="text-2xl font-semibold">{d.whatToDo}</h2>
+          <p className="mt-2 text-lg text-ink-soft">{n.recommendedAction}</p>
+          <p className="mt-4 text-sm text-muted"><strong className="text-ink-soft">{d.riskLabel(level(o.riskLevel))}</strong> {msg(f.risk.reason)}</p>
         </Card>
       </div>
 
       <Card>
-        <h2 className="text-2xl font-semibold">{f.chart.title}</h2>
-        <div className="mt-5"><BarList points={f.chart.points} currency={cur} /></div>
+        <h2 className="text-2xl font-semibold">{msg(f.chart.title)}</h2>
+        <div className="mt-5"><BarList points={f.chart.points} currency={cur} locale={locale} /></div>
       </Card>
 
       <Card>
-        <h2 className="text-2xl font-semibold">How we calculated it</h2>
-        <p className="mb-5 text-muted">Monthly averages. You can check every step by hand.</p>
+        <h2 className="text-2xl font-semibold">{d.howCalculated}</h2>
+        <p className="mb-5 text-muted">{d.howCalculatedSub}</p>
         <ol className="space-y-4">
-          {f.calculations.map((c, i) => (
-            <li key={c.label} className="rounded-2xl border border-line p-4 sm:p-5">
+          {f.calculations.map((calc, i) => (
+            <li key={i} className="rounded-2xl border border-line p-4 sm:p-5">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                <h3 className="text-lg font-semibold"><span className="text-muted">{i + 1}.</span> {c.label}</h3>
-                <p className="num text-xl font-semibold">= {formatQuantity(c.result, cur)}</p>
+                <h3 className="text-lg font-semibold"><span className="text-muted">{i + 1}.</span> {msg(calc.label)}</h3>
+                <p className="num text-xl font-semibold"><bdi>= {formatQuantity(calc.result, cur, locale)}</bdi></p>
               </div>
-              <p className="mt-1 font-mono text-sm text-muted">{c.formula}</p>
+              <p className="mt-1 font-mono text-sm text-muted">{msg(calc.formula)}</p>
               <table className="mt-3 w-full text-[0.95rem]">
                 <tbody>
-                  {c.inputs.map((inp) => (
-                    <tr key={inp.name} className="border-t border-line/70">
-                      <td className="py-1.5 pr-3 text-ink-soft">{inp.name}</td>
-                      <td className="num py-1.5 text-right font-medium">{formatQuantity(inp, cur)}</td>
+                  {calc.inputs.map((inp, j) => (
+                    <tr key={j} className="border-t border-line/70">
+                      <td className="py-1.5 pe-3 text-ink-soft">{msg(inp.label)}</td>
+                      <td className="num py-1.5 text-end font-medium"><bdi>{formatQuantity(inp, cur, locale)}</bdi></td>
                     </tr>
                   ))}
                 </tbody>
@@ -99,36 +108,36 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
-          <h2 className="text-xl font-semibold">Assumptions</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-soft">{f.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
+          <h2 className="text-xl font-semibold">{d.assumptions}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-ink-soft">{f.assumptions.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
         </Card>
         <Card>
-          <h2 className="text-xl font-semibold">Limitations</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-soft">{f.limitations.map((a) => <li key={a}>{a}</li>)}</ul>
+          <h2 className="text-xl font-semibold">{d.limitations}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-ink-soft">{f.limitations.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
         </Card>
         <Card>
-          <h2 className="text-xl font-semibold">Confidence: {o.confidenceLevel} ({o.confidenceScore}/100)</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-soft">{f.confidence.drivers.map((a) => <li key={a}>{a}</li>)}</ul>
-          <p className="mt-3 text-sm text-muted">
-            Data used: {o.dataMode === "simulated" ? "simulated demo sources" : "your uploaded / imported files"}.
-          </p>
+          <h2 className="text-xl font-semibold">{d.confidenceTitle(level(o.confidenceLevel), o.confidenceScore)}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-ink-soft">{f.confidence.drivers.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
+          <p className="mt-3 text-sm text-muted">{o.dataMode === "simulated" ? d.dataUsedSimulated : d.dataUsedReal}</p>
         </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="text-2xl font-semibold">Decision</h2>
-          <p className="mb-4 text-muted">Currently: <strong className="text-ink">{STATUS_LABELS[o.status]}</strong>{o.implementedOn && ` since ${o.implementedOn}`}</p>
+          <h2 className="text-2xl font-semibold">{d.decision}</h2>
+          <p className="mb-4 text-muted">{d.currently} <strong className="text-ink">{c.status[o.status]}</strong>{o.implementedOn && d.since(o.implementedOn)}</p>
           <WorkflowControls id={o.id} status={o.status} />
-          <h3 className="mt-8 text-lg font-semibold">Activity</h3>
+          <h3 className="mt-8 text-lg font-semibold">{d.activity}</h3>
           {events.length === 0 ? (
-            <p className="mt-2 text-muted">No decisions yet.</p>
+            <p className="mt-2 text-muted">{d.noDecisions}</p>
           ) : (
-            <ol className="mt-3 space-y-3 border-l-2 border-line pl-4">
+            <ol className="mt-3 space-y-3 border-s-2 border-line ps-4">
               {events.map((e) => (
                 <li key={e.id}>
-                  <p className="font-medium">{STATUS_LABELS[e.fromStatus as keyof typeof STATUS_LABELS] ?? e.fromStatus} → {STATUS_LABELS[e.toStatus as keyof typeof STATUS_LABELS]}</p>
-                  <p className="text-sm text-muted">{new Date(e.at).toLocaleString("en-US")}{e.email ? ` · ${e.email}` : ""}</p>
+                  <p className="font-medium">
+                    {c.status[e.fromStatus as keyof typeof c.status] ?? e.fromStatus} {locale === "he" ? "←" : "→"} {c.status[e.toStatus as keyof typeof c.status]}
+                  </p>
+                  <p className="text-sm text-muted">{new Date(e.at).toLocaleString(intlLocale(locale))}{e.email ? ` · ${e.email}` : ""}</p>
                   {e.note && <p className="text-ink-soft">“{e.note}”</p>}
                 </li>
               ))}
@@ -136,20 +145,24 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
           )}
         </Card>
         <Card>
-          <h2 className="text-2xl font-semibold">Verified results</h2>
+          <h2 className="text-2xl font-semibold">{d.verifiedTitle}</h2>
           {o.status !== "implemented" || !o.implementedOn ? (
-            <p className="mt-2 text-muted">Once you mark this implemented, record what actually happened each month here. We keep it separate from the estimate.</p>
+            <p className="mt-2 text-muted">{d.verifiedEmpty}</p>
           ) : (
             <div className="mt-4 space-y-6">
               {result && (
-                <EstimateVsVerified rows={[{ label: `Since ${monthName(o.implementedOn.slice(0, 7))}`, expected: result.expected, actual: result.actual }]} currency={cur} />
+                <EstimateVsVerified
+                  rows={[{ label: d.sinceMonth(monthName(o.implementedOn.slice(0, 7), locale)), expected: result.expected, actual: result.actual }]}
+                  currency={cur}
+                  locale={locale}
+                />
               )}
               {outcomes.length > 0 && (
                 <ul className="divide-y divide-line">
                   {outcomes.map((x) => (
                     <li key={x.id} className="flex items-center justify-between gap-3 py-2">
-                      <span>{monthName(x.month)}{x.note && <span className="block text-sm text-muted">{x.note}</span>}</span>
-                      <span className="flex items-center gap-3"><span className="num font-semibold">{formatMoney(x.actualImpact, cur)}</span><DeleteOutcome id={x.id} /></span>
+                      <span>{monthName(x.month, locale)}{x.note && <span className="block text-sm text-muted">{x.note}</span>}</span>
+                      <span className="flex items-center gap-3"><bdi className="num font-semibold">{formatMoney(x.actualImpact, cur)}</bdi><DeleteOutcome id={x.id} /></span>
                     </li>
                   ))}
                 </ul>

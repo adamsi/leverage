@@ -1,12 +1,17 @@
 import type { DataPoint, MonthMetrics, Unit } from "@/domain/types";
 import { formatMoney, formatQuantity } from "@/domain/money";
+import type { Locale } from "@/i18n/config";
+import { intlLocale } from "@/i18n/config";
+import { DICTIONARIES } from "@/i18n/dictionaries";
+import { renderMsg } from "@/i18n/engine";
 import { cx } from "./ui";
 
-const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+const monthLabel = (m: string, l: Locale) => new Date(`${m}-01T00:00:00Z`).toLocaleString(intlLocale(l), { month: "short", timeZone: "UTC" });
 
 /** Revenue and operating profit over the last 12 months. */
-export function TrendChart({ trend, currency }: { trend: MonthMetrics[]; currency: string }) {
-  if (trend.length < 2) return <p className="text-muted">Not enough months yet to draw a trend.</p>;
+export function TrendChart({ trend, currency, locale }: { trend: MonthMetrics[]; currency: string; locale: Locale }) {
+  const t = DICTIONARIES[locale].common.chart;
+  if (trend.length < 2) return <p className="text-muted">{t.notEnough}</p>;
   const W = 480, H = 260, P = { l: 58, r: 8, t: 12, b: 30 };
   const values = trend.flatMap((t) => [t.netRevenue, t.operatingProfit]);
   const max = Math.max(...values, 0), min = Math.min(...values, 0);
@@ -15,8 +20,8 @@ export function TrendChart({ trend, currency }: { trend: MonthMetrics[]; currenc
   const line = (k: "netRevenue" | "operatingProfit") => trend.map((t, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(t[k]).toFixed(1)}`).join(" ");
   const ticks = [max, (max + min) / 2, min];
   return (
-    <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Revenue and operating profit by month">
+    <figure dir="ltr">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t.trendAria}>
         <defs>
           <linearGradient id="rev-fill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="#0a6cf4" stopOpacity="0.18" />
@@ -35,31 +40,32 @@ export function TrendChart({ trend, currency }: { trend: MonthMetrics[]; currenc
         <path d={line("operatingProfit")} fill="none" stroke="#5a2bcb" strokeWidth="3" strokeLinejoin="round" />
         {trend.map((t, i) =>
           (trend.length - 1 - i) % 3 === 0 ? (
-            <text key={t.month} x={x(i)} y={H - 8} textAnchor={i === trend.length - 1 ? "end" : "middle"} className="fill-muted text-[14px]">{monthLabel(t.month)}</text>
+            <text key={t.month} x={x(i)} y={H - 8} textAnchor={i === trend.length - 1 ? "end" : "middle"} className="fill-muted text-[14px]">{monthLabel(t.month, locale)}</text>
           ) : null,
         )}
       </svg>
-      <figcaption className="mt-2 flex gap-5 text-sm text-muted">
-        <span className="flex items-center gap-2"><i className="h-1 w-5 rounded bg-brand" /> Revenue</span>
-        <span className="flex items-center gap-2"><i className="h-1 w-5 rounded bg-violet" /> Operating profit</span>
+      <figcaption dir={locale === "he" ? "rtl" : "ltr"} className="mt-2 flex gap-5 text-sm text-muted">
+        <span className="flex items-center gap-2"><i className="h-1 w-5 rounded bg-brand" /> {t.revenue}</span>
+        <span className="flex items-center gap-2"><i className="h-1 w-5 rounded bg-violet" /> {t.operatingProfit}</span>
       </figcaption>
     </figure>
   );
 }
 
 /** Profit bridge: today's operating profit + each opportunity = potential. Steps are hatched estimates. */
-export function BridgeChart({ start, steps, currency }: { start: number; steps: { label: string; value: number }[]; currency: string }) {
+export function BridgeChart({ start, steps, currency, locale }: { start: number; steps: { label: string; value: number }[]; currency: string; locale: Locale }) {
+  const t = DICTIONARIES[locale].common.chart;
   const ends = steps.map((_, i) => start + steps.slice(0, i + 1).reduce((t, x) => t + x.value, 0));
   const bars = [
-    { label: "Profit today", from: 0, to: start, kind: "base" as const },
+    { label: t.profitToday, from: 0, to: start, kind: "base" as const },
     ...steps.map((s, i) => ({ label: s.label, from: i ? ends[i - 1] : start, to: ends[i], kind: "step" as const })),
-    { label: "Potential", from: 0, to: ends.at(-1) ?? start, kind: "end" as const },
+    { label: t.potential, from: 0, to: ends.at(-1) ?? start, kind: "end" as const },
   ];
   const lo = Math.min(0, ...bars.map((b) => Math.min(b.from, b.to)));
   const hi = Math.max(1, ...bars.map((b) => Math.max(b.from, b.to)));
   const pct = (v: number) => ((v - lo) / (hi - lo)) * 100;
   return (
-    <div className="flex items-stretch gap-2 pt-8 sm:gap-4" role="img" aria-label="Profit bridge from today's operating profit to potential">
+    <div dir="ltr" className="flex items-stretch gap-2 pt-8 sm:gap-4" role="img" aria-label={t.bridgeAria}>
       {bars.map((b) => (
         <div key={b.label} className="flex min-w-0 flex-1 flex-col items-center">
           <div className="relative h-48 w-full sm:h-56">
@@ -83,15 +89,15 @@ export function BridgeChart({ start, steps, currency }: { start: number; steps: 
 }
 
 /** Horizontal bars that handle negative values (e.g. channels that lose money). */
-export function BarList({ points, currency }: { points: DataPoint[]; currency: string }) {
+export function BarList({ points, currency, locale }: { points: DataPoint[]; currency: string; locale: Locale }) {
   const max = Math.max(...points.map((p) => Math.abs(p.value)), 1);
   const hasNeg = points.some((p) => p.value < 0);
   return (
     <ul className="space-y-3">
       {points.map((p) => (
-        <li key={p.label} className="grid grid-cols-[minmax(7rem,11rem)_1fr_auto] items-center gap-3">
-          <span className={cx("truncate", p.highlight ? "font-semibold text-ink" : "text-ink-soft")}>{p.label}</span>
-          <span className={cx("relative h-7 rounded-lg bg-surface", hasNeg && "overflow-hidden")}>
+        <li key={JSON.stringify(p.label)} className="grid grid-cols-[minmax(7rem,11rem)_1fr_auto] items-center gap-3">
+          <span className={cx("truncate", p.highlight ? "font-semibold text-ink" : "text-ink-soft")}>{renderMsg(p.label, locale, currency)}</span>
+          <span dir="ltr" className={cx("relative h-7 rounded-lg bg-surface", hasNeg && "overflow-hidden")}>
             <span
               className={cx("absolute top-0 h-full rounded-lg", p.value < 0 ? "bg-bad/80" : p.highlight ? "bg-brand" : "bg-brand/45")}
               style={
@@ -104,7 +110,7 @@ export function BarList({ points, currency }: { points: DataPoint[]; currency: s
             />
             {hasNeg && <span className="absolute left-1/2 top-0 h-full w-px bg-ink/30" />}
           </span>
-          <span className={cx("num text-right font-semibold", p.value < 0 ? "text-bad" : "text-ink")}>{fmt(p.value, p.unit, currency)}</span>
+          <bdi className={cx("num text-end font-semibold", p.value < 0 ? "text-bad" : "text-ink")}>{fmt(p.value, p.unit, currency)}</bdi>
         </li>
       ))}
     </ul>
@@ -114,19 +120,20 @@ export function BarList({ points, currency }: { points: DataPoint[]; currency: s
 const fmt = (v: number, unit: Unit, currency: string) => formatQuantity({ value: v, unit }, currency);
 
 /** Estimated (hatched, neutral) vs verified (solid brand) — distinguished by pattern and label, not colour alone. */
-export function EstimateVsVerified({ rows, currency }: { rows: { label: string; expected: number; actual: number }[]; currency: string }) {
+export function EstimateVsVerified({ rows, currency, locale }: { rows: { label: string; expected: number; actual: number }[]; currency: string; locale: Locale }) {
+  const t = DICTIONARIES[locale].common.chart;
   const max = Math.max(...rows.flatMap((r) => [Math.abs(r.expected), Math.abs(r.actual)]), 1);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-5 text-sm text-muted">
-        <span className="flex items-center gap-2"><i className="hatch h-4 w-6 rounded border border-dashed border-estimate" /> Estimated (not verified)</span>
-        <span className="flex items-center gap-2"><i className="h-4 w-6 rounded bg-brand" /> Verified result</span>
+        <span className="flex items-center gap-2"><i className="hatch h-4 w-6 rounded border border-dashed border-estimate" /> {t.estimated}</span>
+        <span className="flex items-center gap-2"><i className="h-4 w-6 rounded bg-brand" /> {t.verified}</span>
       </div>
       {rows.map((r) => (
         <div key={r.label}>
           <p className="mb-2 font-medium">{r.label}</p>
           <div className="space-y-1.5">
-            <Bar value={r.expected} max={max} currency={currency} estimate />
+            <Bar value={r.expected} max={max} currency={currency} estimate={t.est} />
             <Bar value={r.actual} max={max} currency={currency} />
           </div>
         </div>
@@ -135,17 +142,17 @@ export function EstimateVsVerified({ rows, currency }: { rows: { label: string; 
   );
 }
 
-function Bar({ value, max, currency, estimate }: { value: number; max: number; currency: string; estimate?: boolean }) {
+function Bar({ value, max, currency, estimate }: { value: number; max: number; currency: string; estimate?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="relative h-6 flex-1 rounded-md bg-surface">
+      <span dir="ltr" className="relative h-6 flex-1 rounded-md bg-surface">
         <span
           className={cx("absolute left-0 top-0 h-full rounded-md", estimate ? "hatch border border-dashed border-estimate" : value < 0 ? "bg-bad" : "bg-brand")}
           style={{ width: `${Math.max(1, (Math.abs(value) / max) * 100)}%` }}
         />
       </span>
-      <span className={cx("num w-28 text-right text-sm", estimate ? "text-muted" : "font-semibold")}>
-        {estimate ? "Est. " : ""}{formatMoney(value, currency)}
+      <span className={cx("num w-32 text-end text-sm", estimate ? "text-muted" : "font-semibold")}>
+        {estimate ? `${estimate} ` : ""}<bdi>{formatMoney(value, currency)}</bdi>
       </span>
     </div>
   );

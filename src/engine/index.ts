@@ -12,12 +12,6 @@ const ANALYZERS: Record<AnalyzerId, (d: Datasets, p: IndustryProfile) => Analyze
   ops_cost: analyzeOpsCost,
 };
 
-export const ANALYZER_LABELS: Record<AnalyzerId, string> = {
-  ad_spend: "Ad budget",
-  inventory: "Inventory",
-  ops_cost: "Operating costs",
-};
-
 /** Pure and deterministic: the same datasets and profile always give the same result. */
 export function runEngine(d: Datasets, profile: IndustryProfile): EngineResult {
   const findings: Finding[] = [];
@@ -26,7 +20,7 @@ export function runEngine(d: Datasets, profile: IndustryProfile): EngineResult {
     const out = ANALYZERS[id](d, profile);
     if (out.status === "finding") {
       findings.push(out.finding);
-      coverage.push({ analyzer: id, status: "finding", reason: "Opportunity found." });
+      coverage.push({ analyzer: id, status: "finding", reason: { key: "cov.found" } });
     } else coverage.push({ analyzer: id, status: out.status, reason: out.reason });
   }
   return { metrics: computeMetrics(d), findings, coverage };
