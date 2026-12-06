@@ -1,9 +1,9 @@
 ---
-name: implement-auto-improve
-description: 'Run the full /implement workflow with no human in the loop: build the plan, self-review and improve it, approve it yourself, carry the implementation through to final validation, and write the results back to Notion — all without ever pausing for input. Use when the user asks to implement something unattended — e.g. "/implement-auto-improve", "just implement it, don''t ask me anything", "implement this end to end on your own", "no need to confirm the plan".'
+name: implement-auto-approve
+description: 'Run the full /implement workflow with no human in the loop: build the plan, self-review and improve it, approve it yourself, carry the implementation through to final validation, and write the results back to Notion — all without ever pausing for input. Use when the user asks to implement something unattended — e.g. "/implement-auto-approve", "just implement it, don''t ask me anything", "implement this end to end on your own", "no need to confirm the plan".'
 ---
 
-# /implement-auto-improve
+# /implement-auto-approve
 
 Run `/implement` end to end with **no human in the loop**. Never pause for approval, confirmation, or a clarifying question. The user is not waiting on you — they read the result when you're done.
 
