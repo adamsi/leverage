@@ -10,7 +10,7 @@ This file is where cross-cutting facts for coding agents live. Keep it current: 
 
 Single Next.js 16 App Router app (TypeScript strict, Tailwind v4). Dependencies point inward:
 
-- `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`; `/` is the static landing page.
+- `src/app/` routes only. `(app)/` is the signed-in shell (dashboard, opportunities, results, data-sources, settings); `onboarding/`, `sign-in/`, `sign-up/`, `api/health`, `api/templates/[category]`, `api/export/opportunities` (CSV, signed-in); `/` is the static landing page.
 - `src/components/` presentational UI (own small kit in `ui.tsx` incl. `MoreDetails` disclosure, hand-written SVG/HTML charts in `charts.tsx`; landing in `landing/`). No business maths in components. UI rule: each section shows a short title + at most one short line; extra explanation goes behind `MoreDetails`.
 - `src/domain/` shared types, money (integer cents), status state machine, results maths, onboarding questions + schema.
 - `src/engine/` **pure** analysis: `runEngine(datasets, profile)` → metrics, findings, coverage. Analyzers: money (`ad-spend`, `ops-cost`), operations (`inventory`), customers (`retention`, `returns`), growth (`growth`). Each finding has a `kind` and a `headline` (main result in its own unit); `impact` (money) is all zero when it can't be estimated honestly — growth and returns never carry money, to avoid double counting. Industry profiles (`profiles.ts`) hold thresholds and assumptions. Never import server/AI/React here.
@@ -35,9 +35,17 @@ Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false
 ## Flows
 
 - Onboarding: questionnaire → `completeOnboarding` creates the org; "demo" start seeds simulated data and runs analysis.
-- Analysis (`services/analysis.ts`): load one data mode → engine → narrate in parallel (15 s timeout, cached) → upsert opportunities by key (status/outcomes kept) → mark missing ones `detected=false`. Run row always ends succeeded/failed.
-- Imports: upload or Gmail attachment → same `previewImport`/`commitImport` → `importTable` (idempotent per file hash, replaces rows for the months in the file). Real-mode orgs re-analyze after import.
-- Workflow: new → accepted → implemented (date) → monthly outcomes; reject/reopen; every change audited in opportunity_events.
+- Analysis (`services/analysis.ts`): load one data mode → engine → narrate in parallel (15 s timeout, cached) → `saveAnalysis`: one transaction under a per-org `pg_advisory_xact_lock` that upserts opportunities by key (status/outcomes kept), marks missing ones `detected=false` and closes the run. A run that started earlier than an already-saved one ends as "superseded" and changes nothing. Starting a run fails any run stuck in `running` for over 5 minutes. Run row always ends succeeded/failed; callers show a translated message, the real error is only logged and stored.
+- Imports: upload or Gmail attachment (4 MB) → same `previewImport`/`commitImport` → `importTable`. An import replaces the source's rows for the months in the file; the preview shows the months found and how many stored rows would be replaced. A file is a duplicate only if it was that source's latest successful import. Dates like `01/10/2026` are read day-first or month-first by looking at the whole column (`detectDayFirst`), defaulting to day-first in Hebrew. Real-mode orgs re-analyze after import.
+- Workflow: new → accepted → implemented (date) → monthly outcomes; reject/reopen; every change audited in opportunity_events. Dates in the future are rejected.
+- Onboarding creates at most one org per user (`createOrg` locks on the user and returns the existing org).
+
+## Observability and safety
+
+- One JSON log line per analysis and per import (`event`, `org`, `run`, `ms`, counts, AI vs template texts); uncaught server errors are logged by `src/instrumentation.ts` with the digest the user sees.
+- Security headers for every response are set in `next.config.ts`. Pages that run analysis set `maxDuration = 60`.
+- `requireUser`/`requireContext` are cached per request with React `cache`.
+- Printing: anything that should not print gets the `no-print` class.
 
 ## Auth
 

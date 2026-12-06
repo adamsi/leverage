@@ -26,7 +26,7 @@ export default async function DashboardPage() {
   const d = t.app.dashboard;
   const [{ last, lastSuccess }, opps] = await Promise.all([latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode)]);
   const run = (
-    <div className="no-print flex flex-wrap items-start gap-2">
+    <div className="no-print flex flex-wrap items-center gap-2">
       <PrintButton label={d.print} />
       <ActionButton action={runAnalysisAction} label={d.runAnalysis} pendingLabel={d.analyzing} variant="secondary" />
     </div>

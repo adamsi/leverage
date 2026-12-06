@@ -18,10 +18,10 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots) (Hebrew) and [`d
 |---|---|
 | `/` | Landing page |
 | `/onboarding` | Short questionnaire (presets + free text) that sets up the business profile and how to start: demo data, file upload or Gmail |
-| `/dashboard` | Revenue, operating profit, margin, money you could recover, profit bridge, 12-month trend, top opportunities |
-| `/opportunities` | All opportunities (money, growth, customers, operations) with filters; each opens to the main message and action, with calculations, assumptions and limitations under "More details" |
+| `/dashboard` | Revenue, operating profit, margin, money you could recover, profit bridge, 12-month trend, top opportunities; prints cleanly or saves as a PDF |
+| `/opportunities` | All opportunities (money, growth, customers, operations) with filters and a CSV download; each opens to the main message and action, with calculations, assumptions and limitations under "More details" |
 | `/results` | Estimated vs verified results for what you've implemented |
-| `/data-sources` | Upload CSV/Excel (with column matching and preview), import Gmail attachments, demo data, import history |
+| `/data-sources` | A checklist of the four kinds of data (in place, out of date or missing). Upload CSV/Excel (with column matching and a preview that shows the months found and any rows the import would replace), import Gmail attachments, demo data, import history |
 | `/settings` | Business name, industry profile, currency, AI explanations on/off, reset demo data |
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS, Clerk (sign-in), Postgres (raw SQL with the `postgres` package) and OpenAI (optional).
