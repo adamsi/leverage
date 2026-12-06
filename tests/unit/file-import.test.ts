@@ -1,7 +1,7 @@
 import { crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "@/domain/types";
-import { FIELDS, ImportError, detectDayFirst, parseFile, parseMonth, suggestMapping, templateCsv, validateRows } from "@/integrations/file-import";
+import { FIELDS, ImportError, detectCategory, detectDayFirst, parseFile, parseMonth, suggestMapping, templateCsv, validateRows } from "@/integrations/file-import";
 
 /** Smallest valid .xlsx: an uncompressed zip of five XML parts, one sheet with inline strings and numbers. */
 function tinyXlsx(rows: (string | number)[][]): Buffer {
@@ -174,5 +174,23 @@ describe("day-first dates", () => {
     const { records, errors } = validateRows("finance", table, suggestMapping("finance", table.headers));
     expect(errors).toEqual([]);
     expect(records.map((r) => r.month)).toEqual(["2026-10", "2026-10"]);
+  });
+});
+
+describe("detectCategory", () => {
+  it("recognises each template by its own column names", () => {
+    for (const category of CATEGORIES) expect(detectCategory(templateCsv(category).split("\n")[0].split(","))).toBe(category);
+  });
+
+  it("recognises common export headers, in English and Hebrew", () => {
+    expect(detectCategory(["Date", "Platform", "Amount Spent", "Link Clicks"])).toBe("marketing");
+    expect(detectCategory(["Month", "Channel", "Orders", "Revenue", "Cost", "Discounts"])).toBe("sales");
+    expect(detectCategory(["חודש", "סעיף", "סכום"])).toBe("finance");
+    expect(detectCategory(["תאריך", 'מק"ט', "מלאי", "עלות ליחידה", "מחיר ליחידה", "יחידות שנמכרו"])).toBe("inventory");
+  });
+
+  it("gives no answer when the columns don't say", () => {
+    expect(detectCategory(["a", "b", "c"])).toBeNull();
+    expect(detectCategory(["Month", "Name", "Notes"])).toBeNull();
   });
 });

@@ -67,8 +67,8 @@ export function LanguageSwitch({ className, tone = "light" }: { className?: stri
     setOpen(false);
     if (next === locale) return;
     start(async () => {
-      await setLocaleAction(next);
-      router.refresh();
+      // On a bad connection the language simply stays as it was.
+      await setLocaleAction(next).then(() => router.refresh(), () => {});
     });
   };
 

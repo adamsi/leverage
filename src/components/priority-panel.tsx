@@ -5,6 +5,7 @@ import { connectPriorityAction, disconnectPriorityAction, syncPriorityAction } f
 import { useI18n } from "@/i18n/client";
 import { intlLocale } from "@/i18n/config";
 import { ActionButton } from "./action-button";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
 import { Button, MoreDetails } from "./ui";
 
@@ -47,7 +48,7 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
             onClick={() =>
               start(async () => {
                 setMsg(null);
-                const res = await syncPriorityAction();
+                const res = await callAction(syncPriorityAction);
                 setMsg(res.ok ? { ok: true, text: p.synced(res.data.records.toLocaleString(intlLocale(locale))) } : { ok: false, text: actionError(t, res.error) });
                 router.refresh();
               })
@@ -71,7 +72,7 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
         e.preventDefault();
         start(async () => {
           setMsg(null);
-          const res = await connectPriorityAction(v);
+          const res = await callAction(() => connectPriorityAction(v));
           if (!res.ok) setMsg({ ok: false, text: actionError(t, res.error) });
           router.refresh();
         });

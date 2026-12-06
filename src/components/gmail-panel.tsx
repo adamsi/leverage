@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import { listGmailAction } from "@/server/actions/imports";
 import type { GmailAttachment } from "@/server/services/gmail";
 import { useI18n } from "@/i18n/client";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
-import { ImportWizard } from "./import-wizard";
+import { ImportQueue } from "./import-queue";
 import { Button, MoreDetails } from "./ui";
 
 const SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
@@ -50,7 +51,7 @@ export function GmailPanel({ configured }: { configured: boolean }) {
   const find = () =>
     start(async () => {
       setError(null);
-      const res = await listGmailAction();
+      const res = await callAction(listGmailAction);
       if (res.ok) setItems(res.data);
       else setError(actionError(t, res.error));
     });
@@ -59,7 +60,7 @@ export function GmailPanel({ configured }: { configured: boolean }) {
     return (
       <div className="space-y-3">
         <button type="button" onClick={() => setPicked(null)} className="text-muted hover:text-ink">{t.app.backArrow} {t.app.gmail.back}</button>
-        <ImportWizard source={{ type: "gmail", messageId: picked.messageId, attachmentId: picked.attachmentId, fileName: picked.fileName }} />
+        <ImportQueue gmail={{ messageId: picked.messageId, attachmentId: picked.attachmentId, fileName: picked.fileName }} />
       </div>
     );
 

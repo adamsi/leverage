@@ -8,6 +8,8 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { submitOnboarding } from "@/server/actions/onboarding";
 import { LogoMark } from "./brand";
 import { LanguageSwitch } from "./language-switch";
+import { callAction } from "./call-action";
+import { actionError } from "./format";
 import { Button, cx } from "./ui";
 
 type Answers = Omit<OnboardingAnswers, "start"> & { start: OnboardingAnswers["start"] | "" };
@@ -63,8 +65,8 @@ export function Questionnaire() {
         channels: [...a.channels, ...(free.channels ? [free.channels] : [])],
         systems: [...a.systems, ...(free.systems ? [free.systems] : [])],
       };
-      const res = await submitOnboarding(payload);
-      if (!res.ok) return setError(res.error.message);
+      const res = await callAction(() => submitOnboarding(payload));
+      if (!res.ok) return setError(actionError(dict, res.error));
       router.push(res.data.redirectTo);
     });
 

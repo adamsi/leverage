@@ -3,7 +3,7 @@ import { useState } from "react";
 import { resyncDemoAction } from "@/server/actions/analysis";
 import { ActionButton } from "./action-button";
 import { GmailPanel } from "./gmail-panel";
-import { ImportWizard } from "./import-wizard";
+import { ImportQueue } from "./import-queue";
 import { PriorityPanel, type PriorityState } from "./priority-panel";
 import { useI18n } from "@/i18n/client";
 import { MoreDetails, cx } from "./ui";
@@ -32,7 +32,7 @@ export function AddData({ initial, gmailConfigured, priority, hasDemo }: { initi
         ))}
       </div>
       <div className="mt-4 min-w-0 rounded-[var(--radius-card)] border border-line bg-card p-4 sm:p-6" role="tabpanel">
-        {tab === "upload" && <ImportWizard source={{ type: "file" }} />}
+        {tab === "upload" && <ImportQueue />}
         {tab === "gmail" && <GmailPanel configured={gmailConfigured} />}
         {tab === "priority" && <PriorityPanel {...priority} />}
         {tab === "demo" && (

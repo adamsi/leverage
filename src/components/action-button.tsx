@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/server/actions/result";
 import { useI18n } from "@/i18n/client";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
 import { Button } from "./ui";
 
@@ -33,7 +34,7 @@ export function ActionButton({
           if (confirm && !window.confirm(confirm)) return;
           setError(null);
           start(async () => {
-            const res = await action();
+            const res = await callAction(action);
             if (!res.ok) setError(actionError(t, res.error));
             router.refresh();
           });

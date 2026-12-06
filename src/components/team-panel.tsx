@@ -5,6 +5,7 @@ import { inviteAction, removeInviteAction, removeMemberAction } from "@/server/a
 import type { Role, TeamMember } from "@/server/stores/org";
 import { useI18n } from "@/i18n/client";
 import { ActionButton } from "./action-button";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
 import { Button, Chip, MoreDetails } from "./ui";
 
@@ -41,7 +42,7 @@ export function TeamPanel({ members, invites, canManage }: { members: TeamMember
           onSubmit={(e) => {
             e.preventDefault();
             start(async () => {
-              const res = await inviteAction({ email, role });
+              const res = await callAction(() => inviteAction({ email, role }));
               setError(res.ok ? null : actionError(t, res.error));
               if (res.ok) setEmail("");
               router.refresh();

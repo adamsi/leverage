@@ -167,30 +167,44 @@ test("reject and reopen are audited", async () => {
   await expect(page.getByText("Rejected → To review")).toBeVisible();
 });
 
-test("data sources: CSV upload with mapping and preview", async () => {
+test("data sources: several files at once, recognised automatically", async () => {
   await page.getByRole("link", { name: "Data sources" }).first().click();
   await expect(page.getByRole("heading", { name: "Your sources" })).toBeVisible();
   await expect(page.getByText("Simulated").first()).toBeVisible();
-  await page.getByRole("button", { name: /^Marketing/ }).click();
+  // Two files at once: one is recognised and ready, the other has no known columns and asks for help.
   const csv = "Date,Platform,Amount Spent,Link Clicks\n2026-09,Google Ads,9000.50,8100\n2026-10,Google Ads,9100,8300\n";
-  await page.locator('input[type="file"]').setInputFiles({ name: "ads-export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await page.getByRole("button", { name: "Check the file" }).click();
-  await expect(page.getByText("2 of 2 rows are ready.")).toBeVisible();
-  await expect(page.getByText("Months in the file: September 2026 to October 2026.")).toBeVisible();
-  await page.getByRole("button", { name: "Import 2 rows" }).click();
-  await expect(page.getByText("Imported 2 rows.")).toBeVisible();
+  const odd = "a,b,c\n2026-10,Rent,4500\n";
+  const files = [
+    { name: "ads-export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) },
+    { name: "mystery.csv", mimeType: "text/csv", buffer: Buffer.from(odd) },
+  ];
+  await page.locator('input[type="file"]').setInputFiles(files);
+  const ads = page.locator('[data-file="ads-export.csv"]');
+  const mystery = page.locator('[data-file="mystery.csv"]');
+  await expect(ads).toContainText("Ready");
+  await expect(ads).toContainText("Marketing · 2 rows · Months in the file: September 2026 to October 2026.");
+  await expect(mystery).toContainText("We couldn't tell what's in this file. Choose its kind.");
+  await shot("import-preview", false);
+  // Tell it the kind and match the columns by hand; then both import with one button.
+  await mystery.getByRole("button", { name: "Finance" }).click();
+  await expect(mystery).toContainText("Some columns need matching.");
+  await mystery.getByLabel(/^Month/).selectOption({ label: "a" });
+  await mystery.getByLabel(/^Expense category/).selectOption({ label: "b" });
+  await mystery.getByLabel(/^Amount/).selectOption({ label: "c" });
+  await mystery.getByRole("button", { name: "Check again" }).click();
+  await expect(mystery).toContainText("Ready");
+  await page.getByRole("button", { name: "Import 2 files" }).click();
+  await expect(ads).toContainText("Imported 2 rows.");
+  await expect(mystery).toContainText("Imported 1 row.");
   await expect(page.getByText("File upload").first()).toBeVisible();
-  await expect(page.getByText("ads-export.csv")).toBeVisible();
-  // Checklist: the uploaded kind is in place (October is no longer the latest full month), the rest are missing.
+  await expect(page.getByText("ads-export.csv").first()).toBeVisible();
+  // Checklist: the uploaded kinds are in place (October is no longer the latest full month), the rest are missing.
   await expect(page.locator('[data-category="marketing"]')).toContainText(/2 months, up to October 2026/);
   await expect(page.locator('[data-category="sales"]')).toContainText("Missing");
   // The same file again would replace the two rows just imported, and says so before importing.
-  await page.getByRole("button", { name: "Import another file" }).click();
-  await page.getByRole("button", { name: /^Marketing/ }).click();
-  await page.locator('input[type="file"]').setInputFiles({ name: "ads-export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await page.getByRole("button", { name: "Check the file" }).click();
-  await expect(page.getByText("Importing replaces 2 rows you already have for those months.")).toBeVisible();
-  await shot("import-preview", false);
+  await page.getByRole("button", { name: "Clear the list" }).click();
+  await page.locator('input[type="file"]').setInputFiles(files[0]);
+  await expect(ads).toContainText("Importing replaces 2 rows you already have for those months.");
   await page.getByRole("tab", { name: /From Gmail/ }).click();
   await expect(page.getByText(/Setup required|Connect Gmail|Find CSV/).first()).toBeVisible();
   // Priority: an address that is not a Priority API address is refused before anything is called.
@@ -200,7 +214,7 @@ test("data sources: CSV upload with mapping and preview", async () => {
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByText(/doesn't look like a Priority API address/)).toBeVisible();
   await shot("priority-connect", false);
-  await page.getByRole("tab", { name: /Upload a file/ }).click();
+  await page.getByRole("tab", { name: /Upload files/ }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("data-sources");
 });

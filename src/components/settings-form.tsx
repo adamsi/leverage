@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { CURRENCIES } from "@/domain/money";
 import { updateSettingsAction } from "@/server/actions/settings";
 import { useI18n } from "@/i18n/client";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
 import { Button, MoreDetails } from "./ui";
 
@@ -26,7 +27,7 @@ export function SettingsForm({
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await updateSettingsAction({ ...v, currency: v.currency as (typeof CURRENCIES)[number] });
+          const res = await callAction(() => updateSettingsAction({ ...v, currency: v.currency as (typeof CURRENCIES)[number] }));
           setMsg(res.ok ? { ok: true, text: res.data.reanalyzed ? s.savedRerun : s.saved } : { ok: false, text: actionError(t, res.error) });
           router.refresh();
         });

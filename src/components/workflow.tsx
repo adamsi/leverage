@@ -6,6 +6,7 @@ import type { OpportunityStatus } from "@/domain/types";
 import { deleteOutcomeAction, recordOutcomeAction, transitionAction } from "@/server/actions/opportunities";
 import type { ActionResult } from "@/server/actions/result";
 import { useI18n } from "@/i18n/client";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
 import { Button } from "./ui";
 
@@ -17,7 +18,7 @@ function useAction() {
   const run = (fn: () => Promise<ActionResult<unknown>>, onOk?: () => void) =>
     start(async () => {
       setError(null);
-      const res = await fn();
+      const res = await callAction(fn);
       if (!res.ok) setError(actionError(t, res.error));
       else onOk?.();
       router.refresh();

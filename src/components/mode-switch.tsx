@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { DataMode } from "@/domain/types";
 import { setDataModeAction } from "@/server/actions/settings";
 import { useI18n } from "@/i18n/client";
+import { callAction } from "./call-action";
 import { actionError } from "./format";
 import { cx } from "./ui";
 
@@ -20,7 +21,7 @@ export function ModeSwitch({ mode, hasReal, hasDemo }: { mode: DataMode; hasReal
       aria-pressed={mode === m}
       onClick={() =>
         start(async () => {
-          const res = await setDataModeAction(m);
+          const res = await callAction(() => setDataModeAction(m));
           setError(res.ok ? null : actionError(t, res.error));
           router.refresh();
         })
