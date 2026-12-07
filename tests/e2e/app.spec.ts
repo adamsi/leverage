@@ -102,6 +102,12 @@ test("dashboard shows KPIs, simulated banner and the top three opportunities", a
   await expect(page.getByRole("heading", { name: "Profit bridge" })).toBeVisible();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(3);
   await shot("dashboard");
+  // The small "i" on a tile explains the number.
+  const tip = page.getByRole("tooltip").filter({ hasText: "Operating profit as a share of revenue" });
+  await expect(tip).toBeHidden();
+  await page.getByRole("button", { name: /Operating profit as a share of revenue/ }).hover();
+  await expect(tip).toBeVisible();
+  await page.mouse.move(0, 0);
 });
 
 test("opportunities list and filters", async () => {

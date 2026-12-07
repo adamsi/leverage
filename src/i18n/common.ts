@@ -43,7 +43,7 @@ const en = {
   card: { seeNumbers: "Details →", noLongerDetected: "No longer detected", alsoMoney: (v: string) => `≈ ${v} / month` },
   moreDetails: "More details",
   detail: {
-    back: "← All opportunities",
+    back: "All opportunities",
     noLongerDetected: "No longer detected in the latest analysis",
     aiExplained: "AI-written explanation, checked: every number in it comes from the calculations below.",
     templateExplained: "Standard explanation, written from the calculations below.",
@@ -117,7 +117,7 @@ const he: typeof en = {
   card: { seeNumbers: "פרטים ←", noLongerDetected: "כבר לא מזוהה", alsoMoney: (v) => `≈ ${v} לחודש` },
   moreDetails: "פרטים נוספים",
   detail: {
-    back: "→ לכל ההזדמנויות",
+    back: "לכל ההזדמנויות",
     noLongerDetected: "לא זוהתה בניתוח האחרון",
     aiExplained: "הסבר שנכתב בעזרת AI ונבדק: כל מספר בו מגיע מהחישובים שלמטה.",
     templateExplained: "הסבר סטנדרטי, שנכתב מתוך החישובים שלמטה.",
