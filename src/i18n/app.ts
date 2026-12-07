@@ -150,6 +150,7 @@ const en = {
     noMatchTitle: "Nothing matches these filters",
     noMatchBody: "Try other filters.",
     clear: "Clear filters",
+    showing: (shown: number, total: number) => (shown === total ? `${total} shown` : `${shown} of ${total} shown`),
   },
   results: {
     title: "Results",
@@ -600,6 +601,7 @@ const he: typeof en = {
     noMatchTitle: "אין תוצאות לסינון הזה",
     noMatchBody: "נסו סינון אחר.",
     clear: "ניקוי סינון",
+    showing: (shown, total) => (shown === total ? `מוצגות ${total}` : `מוצגות ${shown} מתוך ${total}`),
   },
   results: {
     title: "תוצאות",

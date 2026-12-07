@@ -126,9 +126,10 @@ test("opportunities list and filters", async () => {
   const csvExport = await page.request.get("/api/export/opportunities");
   expect(csvExport.headers()["content-type"]).toContain("text/csv");
   expect((await csvExport.text()).trim().split("\r\n")).toHaveLength(7); // header + 6 opportunities
-  await page.getByRole("link", { name: "Low", exact: true }).click();
+  await page.getByLabel("Risk").selectOption("low");
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(4);
-  await page.getByRole("link", { name: "Any", exact: true }).click();
+  await expect(page.getByText("4 of 6 shown")).toBeVisible();
+  await page.getByRole("link", { name: "Clear filters" }).click();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(6);
 });
 
