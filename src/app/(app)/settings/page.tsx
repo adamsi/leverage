@@ -1,4 +1,5 @@
 import { requireContext } from "@/server/auth";
+import { orgDomains } from "@/domain/onboarding";
 import { PROFILES } from "@/engine/profiles";
 import { resyncDemoAction } from "@/server/actions/analysis";
 import { deleteBusinessAction } from "@/server/actions/team";
@@ -25,7 +26,7 @@ export default async function SettingsPage() {
         <Card className="min-w-0 xl:col-span-2">
           <h2 className="mb-5 text-2xl font-semibold">{s.profileTitle}</h2>
           <SettingsForm
-            initial={{ name: org.name, industryProfile: org.industryProfile, currency: org.currency, aiEnabled: org.aiEnabled }}
+            initial={{ name: org.name, industryProfile: org.industryProfile, currency: org.currency, aiEnabled: org.aiEnabled, domains: orgDomains(org.onboardingAnswers) }}
             profiles={Object.values(PROFILES).map((p) => ({ id: p.id, label: t.common.profile[p.id] }))}
           />
           <h2 className="mb-1 mt-10 text-2xl font-semibold">{t.app.team.title}</h2>

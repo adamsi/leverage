@@ -1,9 +1,12 @@
 import { requireContext } from "@/server/auth";
 import { latestAnalysis } from "@/server/stores/analysis";
 import { listOpportunities } from "@/server/stores/opportunities";
-import { listSources } from "@/server/stores/data";
+import { snapshotRows } from "@/server/stores/data";
 import { runAnalysisAction } from "@/server/actions/analysis";
 import { formatMoney, formatPercent } from "@/domain/money";
+import { orgDomains } from "@/domain/onboarding";
+import { lastCompleteMonth } from "@/domain/results";
+import { buildSnapshot } from "@/domain/snapshot";
 import { getI18n } from "@/i18n/server";
 import { renderMsg } from "@/i18n/engine";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -12,7 +15,7 @@ import { BridgeChart, TrendChart } from "@/components/charts";
 import { KpiTile } from "@/components/kpi";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { change, monthName, timeAgo } from "@/components/format";
-import { DataChecklist } from "@/components/data-checklist";
+import { Snapshot } from "@/components/snapshot";
 import { PrintButton } from "@/components/print-button";
 import { ButtonLink, Card, EmptyState, MoreDetails, PageHeader } from "@/components/ui";
 
@@ -24,7 +27,18 @@ export async function generateMetadata() {
 export default async function DashboardPage() {
   const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
   const d = t.app.dashboard;
-  const [{ last, lastSuccess }, opps] = await Promise.all([latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode)]);
+  const [{ last, lastSuccess }, opps, totals] = await Promise.all([
+    latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode), snapshotRows(org.id, org.dataMode),
+  ]);
+  const snapshot = (
+    <Snapshot
+      items={buildSnapshot(totals, orgDomains(org.onboardingAnswers))}
+      currency={org.currency}
+      current={lastCompleteMonth(new Date())}
+      simulated={org.dataMode === "simulated"}
+      compact
+    />
+  );
   const run = (
     <div className="no-print flex flex-wrap items-center gap-2">
       <PrintButton label={d.print} />
@@ -43,7 +57,7 @@ export default async function DashboardPage() {
           body={d.noDataBody}
           action={<ButtonLink href="/data-sources" size="lg">{d.addData}</ButtonLink>}
         />
-        {org.dataMode === "real" && <div className="mt-6"><DataChecklist sources={await listSources(org.id)} /></div>}
+        {org.dataMode === "real" && <div className="mt-6">{snapshot}</div>}
       </>
     );
   }
@@ -91,6 +105,8 @@ export default async function DashboardPage() {
           <TrendChart trend={m.trend} currency={org.currency} locale={locale} />
         </Card>
       </div>
+
+      <div className="mt-10">{snapshot}</div>
 
       <section className="mt-10">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">

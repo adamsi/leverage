@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ProfileId } from "@/engine/profiles";
 import { CURRENCIES } from "./money";
+import { CATEGORIES, type Category } from "./types";
 
 /** The bootstrap questionnaire. Shared by the UI (rendering) and the server (validation).
  * Presets are stable ids (labels live in the i18n dictionary); answers store the id, or the raw text when typed. */
@@ -30,11 +31,18 @@ export const OnboardingSchema = z.object({
   revenueBand: text(120).default(""),
   channels: z.array(text(80)).max(20).default([]),
   systems: z.array(text(80)).max(20).default([]),
+  domains: z.array(z.enum(CATEGORIES as [Category, ...Category[]])).min(1).default([...CATEGORIES]),
   concern: text(300).default(""),
   currency: z.enum(CURRENCIES),
   start: z.enum(START_OPTIONS),
 });
 export type OnboardingAnswers = z.infer<typeof OnboardingSchema>;
+
+/** The areas of data this business works with. A business from before the question existed has all of them. */
+export function orgDomains(answers: Record<string, unknown>): Category[] {
+  const picked = Array.isArray(answers.domains) ? CATEGORIES.filter((c) => (answers.domains as unknown[]).includes(c)) : [];
+  return picked.length ? picked : CATEGORIES;
+}
 
 export function presetProfile(industry: string): ProfileId | null {
   return INDUSTRIES.find((i) => i.id === industry)?.profile ?? null;
