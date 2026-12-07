@@ -395,8 +395,20 @@ const en = {
     disconnecting: "Disconnecting…",
     disconnectConfirm: "Forget the saved Priority login? Data already synced stays.",
     privacyLine: "Read-only. The login is stored encrypted.",
-    helpConnect:
-      "Your Priority administrator can give you the address (the Send Program Activation Link program) and create an access token (the REST Interface Access Tokens form). These forms must be open for API use: SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.",
+    guideTitle: "How to connect, step by step",
+    guideSteps: [
+      "Ask your Priority administrator for two things: the API address and an access token. The message below asks for both.",
+      "The address: the administrator finds it with the “Send Program Activation Link” program. It ends with /odata/Priority/tabula.ini/ and your company's name.",
+      "The access token: the administrator creates it in the “REST Interface Access Tokens” form.",
+      "Paste the address and the token here, leave the password empty, and click Connect. We check the login once and save it encrypted.",
+      "Click “Sync now”. We read the last 12 full months.",
+    ],
+    guideNeeds: "Priority needs a REST API licence, an address that is reachable from the internet, and these forms open for API use: SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.",
+    adminMessageTitle: "Message for your administrator",
+    adminMessage:
+      "Hi,\nI'd like to connect our Priority to Leverage, which only reads data. Could you send me:\n1. Our REST API address. It looks like https://<server>/odata/Priority/tabula.ini/<company>.\n2. An access token (the REST Interface Access Tokens form) for a user who can read these forms through the API: SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.\nThank you!",
+    copyMessage: "Copy the message",
+    copied: "Copied",
     helpData:
       "Each sync reads the last 12 full months and replaces what was synced before. Sales are finalised customer invoices, and credit notes count as returns. Stock is today's balance. Costs are supplier invoices for items that are not stock, so salaries are not included: add them with a finance file. Marketing is not in Priority.",
   },
@@ -846,8 +858,20 @@ const he: typeof en = {
     disconnecting: "מנתק…",
     disconnectConfirm: "לשכוח את פרטי הכניסה ל־Priority? נתונים שכבר סונכרנו יישארו.",
     privacyLine: "קריאה בלבד. פרטי הכניסה נשמרים מוצפנים.",
-    helpConnect:
-      "מנהל ה־Priority שלכם יכול לתת את הכתובת (התוכנית \"שליחת קישור להפעלת תוכנית\") וליצור אסימון גישה (המסך \"אסימוני גישה לממשק REST\"). המסכים האלה צריכים להיות פתוחים לשימוש ב־API: ‏SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.",
+    guideTitle: "איך מתחברים, שלב אחרי שלב",
+    guideSteps: [
+      "בקשו ממנהל ה־Priority שלכם שני דברים: כתובת ה־API ואסימון גישה. ההודעה למטה מבקשת את שניהם.",
+      "הכתובת: המנהל מוצא אותה בתוכנית „שליחת קישור להפעלת תוכנית”. היא מסתיימת ב־‎/odata/Priority/tabula.ini/‎ ובשם החברה שלכם.",
+      "אסימון הגישה: המנהל יוצר אותו במסך „אסימוני גישה לממשק REST”.",
+      "הדביקו כאן את הכתובת ואת האסימון, השאירו את הסיסמה ריקה ולחצו „חיבור”. אנחנו בודקים את הכניסה פעם אחת ושומרים אותה מוצפנת.",
+      "לחצו „סנכרון עכשיו”. אנחנו קוראים את 12 החודשים המלאים האחרונים.",
+    ],
+    guideNeeds: "ב־Priority נדרשים רישיון REST API, כתובת שנגישה מהאינטרנט, והמסכים האלה פתוחים לשימוש ב־API: ‏SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.",
+    adminMessageTitle: "הודעה למנהל המערכת",
+    adminMessage:
+      "שלום,\nאני רוצה לחבר את ה־Priority שלנו ל־Leverage, שרק קוראת נתונים. אפשר לשלוח לי:\n1. כתובת ה־REST API שלנו. היא נראית כך: https://<server>/odata/Priority/tabula.ini/<company>\n2. אסימון גישה (המסך „אסימוני גישה לממשק REST”) למשתמש שיכול לקרוא דרך ה־API את המסכים: SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL\nתודה!",
+    copyMessage: "העתקת ההודעה",
+    copied: "הועתק",
     helpData:
       "כל סנכרון קורא את 12 החודשים המלאים האחרונים ומחליף את מה שסונכרן קודם. מכירות הן חשבוניות לקוח סופיות, וחשבוניות זיכוי נספרות כהחזרות. המלאי הוא היתרה של היום. עלויות הן חשבוניות ספק על פריטים שאינם מלאי, ולכן שכר לא כלול: הוסיפו אותו בקובץ כספים. שיווק לא נמצא ב־Priority.",
   },

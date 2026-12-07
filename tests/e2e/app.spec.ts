@@ -230,6 +230,10 @@ test("data sources: several files at once, recognised automatically", async () =
   await expect(page.getByText(/Setup required|Connect Gmail|Find CSV/).first()).toBeVisible();
   // Priority: an address that is not a Priority API address is refused before anything is called.
   await page.getByRole("tab", { name: /Priority/ }).click();
+  // The guide lists the steps and gives a message to send to the Priority administrator.
+  await page.getByText("How to connect, step by step").click();
+  await expect(page.getByText(/REST Interface Access Tokens/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy the message" })).toBeVisible();
   await page.getByLabel("Priority API address").fill("https://example.com/not-priority");
   await page.getByLabel("API user name or access token").fill("someone");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
