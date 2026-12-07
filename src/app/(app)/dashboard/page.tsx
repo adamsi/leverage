@@ -79,12 +79,12 @@ export default async function DashboardPage() {
       {last?.status === "failed" && <FailedRun t={t} />}
 
       <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
-        <KpiTile label={d.revenue} value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money", locale)} />
-        <KpiTile label={d.operatingProfit} value={formatMoney(m.operatingProfit, org.currency, { compact: true })} change={change(m.operatingProfit, m.previous?.operatingProfit, "money", locale)} />
-        <KpiTile label={d.margin} value={formatPercent(m.margin, 1)} change={change(m.margin, m.previous?.margin, "points", locale)} />
-        <KpiTile label={d.opportunities} value={String(open.length)} hint={open.length ? d.waiting : d.nothingOpen} />
+        <KpiTile label={d.revenue} info={d.info.revenue} value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money", locale)} />
+        <KpiTile label={d.operatingProfit} info={d.info.operatingProfit} value={formatMoney(m.operatingProfit, org.currency, { compact: true })} change={change(m.operatingProfit, m.previous?.operatingProfit, "money", locale)} />
+        <KpiTile label={d.margin} info={d.info.margin} value={formatPercent(m.margin, 1)} change={change(m.margin, m.previous?.margin, "points", locale)} />
+        <KpiTile label={d.opportunities} info={d.info.opportunities} value={String(open.length)} hint={open.length ? d.waiting : d.nothingOpen} />
         <div className="col-span-2 md:col-span-4 xl:col-span-1">
-          <KpiTile accent label={d.recover} value={formatMoney(potential, org.currency, { compact: true })} hint={d.recoverHint} />
+          <KpiTile accent label={d.recover} info={d.info.recover} value={formatMoney(potential, org.currency, { compact: true })} hint={d.recoverHint} />
         </div>
       </section>
 

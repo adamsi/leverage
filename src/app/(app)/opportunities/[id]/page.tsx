@@ -37,7 +37,15 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
 
   return (
     <article className="space-y-6">
-      <Link href="/opportunities" className="text-muted hover:text-ink">{d.back}</Link>
+      <Link
+        href="/opportunities"
+        className="no-print inline-flex items-center gap-1.5 rounded-full border border-line bg-white py-2 ps-3 pe-4 text-sm font-semibold text-ink-soft shadow-[var(--shadow-soft)] transition hover:border-brand/40 hover:text-brand"
+      >
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden>
+          <path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12l4.6-4.6Z" />
+        </svg>
+        {d.back}
+      </Link>
 
       <header className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
