@@ -64,18 +64,18 @@ export default async function DashboardPage() {
       />
       {last?.status === "failed" && <FailedRun t={t} />}
 
-      <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
+      <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5 print:grid-cols-5">
         <KpiTile label={d.revenue} info={d.info.revenue} value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money", locale)} />
         <KpiTile label={d.operatingProfit} info={d.info.operatingProfit} value={formatMoney(m.operatingProfit, org.currency, { compact: true })} change={change(m.operatingProfit, m.previous?.operatingProfit, "money", locale)} />
         <KpiTile label={d.margin} info={d.info.margin} value={formatPercent(m.margin, 1)} change={change(m.margin, m.previous?.margin, "points", locale)} />
         <KpiTile label={d.opportunities} info={d.info.opportunities} value={String(open.length)} hint={open.length ? d.waiting : d.nothingOpen} />
-        <div className="col-span-2 md:col-span-4 xl:col-span-1">
+        <div className="col-span-2 md:col-span-4 xl:col-span-1 print:col-span-1">
           <KpiTile accent label={d.recover} info={d.info.recover} value={formatMoney(potential, org.currency, { compact: true })} hint={d.recoverHint} />
         </div>
       </section>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-5">
-        <Card className="min-w-0 xl:col-span-3">
+      <div className="mt-6 grid gap-6 xl:grid-cols-5 print:grid-cols-5">
+        <Card className="min-w-0 xl:col-span-3 print:col-span-3">
           <h2 className="text-2xl font-semibold">{d.bridgeTitle}</h2>
           <p className="mb-4 text-muted">{d.bridgeBody}</p>
           <BridgeChart
@@ -85,7 +85,7 @@ export default async function DashboardPage() {
             locale={locale}
           />
         </Card>
-        <Card className="min-w-0 xl:col-span-2">
+        <Card className="min-w-0 xl:col-span-2 print:col-span-2">
           <h2 className="text-2xl font-semibold">{d.trendTitle}</h2>
           <p className="mb-4 text-muted">{d.trendBody}</p>
           <TrendChart trend={m.trend} currency={org.currency} locale={locale} />
@@ -100,7 +100,7 @@ export default async function DashboardPage() {
         {top.length === 0 ? (
           <EmptyState title={d.nothingTitle} body={d.nothingBody} />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-3">
             {top.map((o) => <OpportunityCard key={o.id} o={o} compact />)}
           </div>
         )}

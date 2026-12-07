@@ -193,4 +193,11 @@ html:has(.lv-page) {
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  @page { margin: 12mm; }
+  html { font-size: 12px; } /* everything is sized in rem, so the whole page prints smaller */
+  main { max-width: none !important; padding: 0 !important; }
+  /* Never cut a card, tile or chart in two between pages, and keep a heading with what follows it. */
+  main [class*="radius-card"], main a[data-analyzer], main svg, main li, main tr { break-inside: avoid; }
+  main :is(h1, h2, h3) { break-after: avoid; }
+  main [class*="shadow-"] { box-shadow: none !important; }
 }

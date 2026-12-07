@@ -40,7 +40,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
           {shown.length === 0 ? (
             <EmptyState title={p.noMatchTitle} body={p.noMatchBody} action={<ButtonLink href="/opportunities" variant="secondary">{p.clear}</ButtonLink>} />
           ) : (
-            <div className="grid gap-5 sm:gap-6 md:grid-cols-2">
+            <div className="grid gap-5 transition-opacity peer-data-[pending=true]:opacity-50 sm:gap-6 md:grid-cols-2">
               {shown.map((o) => <OpportunityCard key={o.id} o={o} />)}
             </div>
           )}

@@ -118,10 +118,14 @@ test("opportunities list and filters", async () => {
   const csvExport = await page.request.get("/api/export/opportunities");
   expect(csvExport.headers()["content-type"]).toContain("text/csv");
   expect((await csvExport.text()).trim().split("\r\n")).toHaveLength(7); // header + 6 opportunities
+  // While the filtered list is on its way, the bar says so.
+  await page.route("**/opportunities?*", async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); });
   await page.getByLabel("Risk").selectOption("low");
+  await expect(page.getByText("Loading…")).toBeVisible();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(4);
+  await page.unrouteAll({ behavior: "wait" });
   await expect(page.getByText("4 of 6 shown")).toBeVisible();
-  await page.getByRole("link", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(6);
 });
 
@@ -134,6 +138,8 @@ test("detail: accept, implement, record two outcomes", async () => {
   await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assumptions" })).toBeVisible();
   await shot("opportunity-detail");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeHidden();
 
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText("Currently: Accepted")).toBeVisible();
