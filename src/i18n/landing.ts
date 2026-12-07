@@ -12,7 +12,6 @@ const en = {
   arrow: "→",
   nav: { label: "Main", home: "Leverage home", signIn: "Sign in", cta: "Get early access" },
   hero: {
-    badge: "In development · early access is open",
     title: "Your business is leaking profit.",
     titleAccent: "Leverage finds it.",
     lead: "One view of your sales, ads, stock and finance that shows where money is lost, and how much you can get back.",
@@ -98,7 +97,6 @@ const he: typeof en = {
   arrow: "←",
   nav: { label: "ראשי", home: "Leverage – דף הבית", signIn: "כניסה", cta: "לגישה מוקדמת" },
   hero: {
-    badge: "בפיתוח · ההרשמה לגישה מוקדמת פתוחה",
     title: "הרווח של העסק שלך דולף.",
     titleAccent: "Leverage מוצא איפה.",
     lead: "מבט אחד על המכירות, הפרסום, המלאי והכספים, שמראה איפה הולך כסף לאיבוד וכמה אפשר להחזיר.",

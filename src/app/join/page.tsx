@@ -59,13 +59,9 @@ export default async function JoinPage() {
             className="absolute inset-x-0 top-0 -z-10 h-[38rem] bg-[radial-gradient(60%_60%_at_50%_0%,rgb(10_140_255_/_0.14),transparent_70%)]"
           />
           <div className={`${wrap} flex flex-col items-center pt-14 text-center sm:pt-24`}>
-            <p className="lv-rise inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 text-sm font-medium text-ink-soft shadow-soft">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />
-              {t.hero.badge}
-            </p>
             <h1
               id="hero-title"
-              className="lv-rise mt-7 max-w-4xl text-[2.5rem] leading-[1.05] font-semibold text-balance sm:text-6xl lg:text-7xl [animation-delay:80ms]"
+              className="lv-rise max-w-4xl text-[2.5rem] leading-[1.05] font-semibold text-balance sm:text-6xl lg:text-7xl"
             >
               {t.hero.title} <span className="text-gradient">{withBrand(t.hero.titleAccent)}</span>
             </h1>
