@@ -5,7 +5,7 @@ import { createOrg, type Org } from "@/server/stores/org";
 
 const TABLES = [
   "users", "organizations", "org_members", "org_invites", "data_sources", "sync_runs", "priority_connections", "sales_facts", "marketing_facts",
-  "inventory_facts", "finance_facts", "analysis_runs", "opportunities", "opportunity_events", "outcomes", "narrations",
+  "inventory_facts", "finance_facts", "analysis_runs", "opportunities", "opportunity_events", "outcomes", "narrations", "jobs", "chat_messages",
 ];
 
 /** Clean tables before every test and close the shared client after the file. */

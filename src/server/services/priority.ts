@@ -4,7 +4,7 @@ import { lastCompleteMonth } from "@/domain/results";
 import { buildFacts, priorityQueries, type PriorityRows, type Query } from "@/integrations/priority";
 import type { Org } from "../stores/org";
 import { ensureSource, finishRun, replaceFacts, startRun } from "../stores/data";
-import { getConnection } from "../stores/priority";
+import { getConnection, setSyncPaused } from "../stores/priority";
 
 /** The Priority connection stores a login, so it needs a key to encrypt it with. */
 export const priorityConfigured = () => Boolean(process.env.SECRETS_KEY);
@@ -122,6 +122,7 @@ export async function syncPriority(org: Org): Promise<PrioritySyncResult> {
       run.done = true;
       records += n;
     }
+    await setSyncPaused(org.id, false);
     console.info(JSON.stringify({
       event: "priority_sync", org: org.id, ms: Date.now() - t0, records,
       read: Object.fromEntries(Object.entries(rows).map(([name, list]) => [name, list.length])),
@@ -132,6 +133,8 @@ export async function syncPriority(org: Org): Promise<PrioritySyncResult> {
     const code = err instanceof PriorityError ? err.code : "priority_failed";
     console.error(JSON.stringify({ event: "priority_sync", org: org.id, ms: Date.now() - t0, outcome: "failed", code, error }));
     for (const run of runs) if (!run.done) await finishRun(org.id, run.runId, run.sourceId, { error });
+    // Priority locks a user after a few failed logins, so the nightly sync must not keep trying a refused one.
+    if (code === "priority_auth") await setSyncPaused(org.id, true);
     return { ok: false, code };
   }
 }

@@ -26,12 +26,13 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
           <tr key={r.id}>
             <td className="whitespace-nowrap">{when(r.startedAt, locale)}</td>
             <td>{r.orgName}</td>
-            <td><Tag tone={r.kind === "analysis" ? "brand" : "neutral"}>{a.kind[r.kind]}</Tag></td>
+            <td><Tag tone={r.kind === "import" ? "neutral" : "brand"}>{a.kind[r.kind]}</Tag></td>
             <td><Tag tone={r.status}>{a.status[r.status]}</Tag></td>
             <td className="num whitespace-nowrap">{r.seconds == null ? a.none : v.seconds(r.seconds.toFixed(1))}</td>
             <td className="[overflow-wrap:anywhere]">
               {r.findings != null && v.findings(r.findings)}
               {r.category && [r.fileName ?? (r.sourceKind && v.source[r.sourceKind]), a.files[r.category], v.rows(r.records ?? 0)].join(" · ")}
+              {r.kind === "job" && r.status === "succeeded" && v.rows(r.records ?? 0)}
               {r.error && <p dir="ltr" className="text-start text-bad">{r.error}</p>}
             </td>
           </tr>

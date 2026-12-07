@@ -10,7 +10,7 @@ const en = {
   search: "Search",
   none: "—",
   status: { succeeded: "succeeded", failed: "failed", running: "running" },
-  kind: { analysis: "analysis", import: "import" },
+  kind: { analysis: "analysis", import: "import", job: "nightly sync" },
   files: { sales: "Sales", marketing: "Marketing", inventory: "Inventory", finance: "Finance" },
   overview: {
     line: "The whole product at a glance.",
@@ -43,6 +43,7 @@ const en = {
       OPENAI_API_KEY: "Explanations use the built-in templates instead of AI.",
       NEXT_PUBLIC_GMAIL_ENABLED: "Importing files from Gmail is hidden.",
       SECRETS_KEY: "Businesses cannot connect to Priority.",
+      CRON_SECRET: "The nightly Priority sync does not run.",
     },
     commit: "View the live commit on GitHub",
     failures: "Latest failures",
@@ -69,7 +70,7 @@ const en = {
     noBusiness: "Has not finished onboarding",
   },
   activity: {
-    line: "The latest 100 analysis runs and imports, with the real error customers never see.",
+    line: "The latest 100 analysis runs, imports and nightly syncs, with the real error customers never see.",
     all: "All",
     failedOnly: "Failed only",
     empty: "Nothing here yet.",
@@ -124,7 +125,7 @@ const he: typeof en = {
   search: "חיפוש",
   none: "—",
   status: { succeeded: "הצליח", failed: "נכשל", running: "רץ" },
-  kind: { analysis: "ניתוח", import: "ייבוא" },
+  kind: { analysis: "ניתוח", import: "ייבוא", job: "סנכרון לילי" },
   files: { sales: "מכירות", marketing: "שיווק", inventory: "מלאי", finance: "כספים" },
   overview: {
     line: "כל המוצר במבט אחד.",
@@ -157,6 +158,7 @@ const he: typeof en = {
       OPENAI_API_KEY: "ההסברים נכתבים מהתבניות המובנות במקום ב-AI.",
       NEXT_PUBLIC_GMAIL_ENABLED: "ייבוא קבצים מ-Gmail מוסתר.",
       SECRETS_KEY: "עסקים לא יכולים להתחבר ל-Priority.",
+      CRON_SECRET: "הסנכרון הלילי מ-Priority לא רץ.",
     },
     commit: "לצפייה בגרסה שבאוויר ב-GitHub",
     failures: "הכישלונות האחרונים",
@@ -183,7 +185,7 @@ const he: typeof en = {
     noBusiness: "לא סיים את ההצטרפות",
   },
   activity: {
-    line: "100 הניתוחים והייבואים האחרונים, עם השגיאה האמיתית שהלקוח לא רואה.",
+    line: "100 הניתוחים, הייבואים והסנכרונים הליליים האחרונים, עם השגיאה האמיתית שהלקוח לא רואה.",
     all: "הכול",
     failedOnly: "רק כישלונות",
     empty: "עדיין אין כאן כלום.",

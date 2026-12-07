@@ -110,7 +110,7 @@ export async function adminUsers(q = ""): Promise<AdminUser[]> {
 
 export interface AdminActivity {
   id: string;
-  kind: "analysis" | "import";
+  kind: "analysis" | "import" | "job";
   orgName: string;
   status: "running" | "succeeded" | "failed";
   startedAt: Date;
@@ -123,7 +123,7 @@ export interface AdminActivity {
   error: string | null;
 }
 
-/** The latest analysis runs and imports across all businesses, newest first. */
+/** The latest analysis runs, imports and nightly jobs across all businesses, newest first. */
 export async function adminActivity(onlyFailed = false): Promise<AdminActivity[]> {
   const sql = db();
   return sql<AdminActivity[]>`
@@ -137,6 +137,11 @@ export async function adminActivity(onlyFailed = false): Promise<AdminActivity[]
         extract(epoch from r.finished_at - r.started_at)::float8,
         null, r.file_name, s.kind, s.category, r.records, r.error
       from sync_runs r join organizations o on o.id = r.org_id join data_sources s on s.id = r.source_id
+      union all
+      select j.id, 'job', o.name, case when j.status in ('succeeded', 'failed') then j.status else 'running' end, coalesce(j.started_at, j.created_at),
+        extract(epoch from j.finished_at - j.started_at)::float8,
+        null, null, null, null, j.records, j.error
+      from jobs j join organizations o on o.id = j.org_id
     ) x
     where ${onlyFailed ? sql`status = 'failed'` : sql`true`}
     order by started_at desc limit 100`;

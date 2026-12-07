@@ -6,6 +6,7 @@ import { removeSourceAction } from "@/server/actions/settings";
 import { gmailConfigured } from "@/server/services/gmail";
 import { priorityConfigured } from "@/server/services/priority";
 import { getConnection } from "@/server/stores/priority";
+import { lastJob } from "@/server/stores/jobs";
 import { AddData } from "@/components/add-data";
 import { DataChecklist } from "@/components/data-checklist";
 import { ActionButton } from "@/components/action-button";
@@ -26,7 +27,7 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
   const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
   const ds = t.app.dataSources;
   const num = (n: number) => n.toLocaleString(intlLocale(locale));
-  const [sources, runs, connection] = await Promise.all([listSources(org.id), recentRuns(org.id), getConnection(org.id)]);
+  const [sources, runs, connection, job] = await Promise.all([listSources(org.id), recentRuns(org.id), getConnection(org.id), lastJob(org.id)]);
   const hasReal = sources.some((s) => !s.isSimulated);
   const hasDemo = sources.some((s) => s.isSimulated);
   const sourceById = new Map(sources.map((s) => [s.id, s]));
@@ -50,7 +51,12 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
         <AddData
           initial={add === "gmail" || add === "demo" || add === "priority" ? add : "upload"}
           gmailConfigured={gmailConfigured()}
-          priority={{ configured: priorityConfigured(), connectedTo: connection?.serviceUrl ?? null }}
+          priority={{
+            configured: priorityConfigured(),
+            connectedTo: connection?.serviceUrl ?? null,
+            autoPaused: connection?.syncPaused ?? false,
+            lastAuto: job && { status: job.status, at: job.finishedAt ?? job.createdAt, error: job.error },
+          }}
           hasDemo={hasDemo}
         />
       </section>

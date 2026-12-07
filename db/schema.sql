@@ -216,6 +216,40 @@ CREATE TABLE IF NOT EXISTS org_invites (
 );
 CREATE INDEX IF NOT EXISTS org_invites_email_idx ON org_invites(email);
 
+-- Automatic sync is paused after Priority refuses the login (it locks a user after a few failed logins),
+-- until the login is saved again or a sync succeeds.
+ALTER TABLE priority_connections ADD COLUMN IF NOT EXISTS sync_paused boolean NOT NULL DEFAULT false;
+
+-- Nightly background work. One row per business per night: the unique key means a night is never done twice.
+-- A job moves pending -> syncing -> synced -> analyzing -> succeeded, or ends failed with the reason.
+CREATE TABLE IF NOT EXISTS jobs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('priority_sync')),
+  run_on date NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'syncing', 'synced', 'analyzing', 'succeeded', 'failed')),
+  records integer NOT NULL DEFAULT 0,
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  started_at timestamptz,
+  finished_at timestamptz,
+  UNIQUE (org_id, kind, run_on)
+);
+CREATE INDEX IF NOT EXISTS jobs_org_idx ON jobs(org_id, created_at DESC);
+
+-- The chat assistant's history. It belongs to one person in one business, and to one data mode,
+-- so teammates never see each other's chats and demo numbers never sit beside real ones.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  data_mode text NOT NULL,
+  role text NOT NULL CHECK (role IN ('user', 'assistant')),
+  content text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_messages_owner_idx ON chat_messages(org_id, user_id, created_at DESC);
+
 -- Second barrier: with row-level security on and no policies, only the app's own database role
 -- (the table owner) can read these tables. Public API roles (e.g. Supabase anon) see nothing.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -234,3 +268,5 @@ ALTER TABLE opportunities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE opportunity_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE outcomes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE narrations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;

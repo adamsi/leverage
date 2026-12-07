@@ -7,18 +7,22 @@ import { useI18n } from "@/i18n/client";
 import { intlLocale } from "@/i18n/config";
 import { ActionButton } from "./action-button";
 import { callAction } from "./call-action";
-import { actionError } from "./format";
+import { actionError, timeAgo } from "./format";
 import { Button, MoreDetails } from "./ui";
 
 export interface PriorityState {
   configured: boolean;
   /** The saved Priority address, when the business is connected. */
   connectedTo: string | null;
+  /** Priority refused the saved login, so the nightly sync is on hold. */
+  autoPaused: boolean;
+  /** The latest nightly sync, if there was one. `error` is an error code, or the raw reason for a surprise. */
+  lastAuto: { status: string; at: Date; error: string | null } | null;
 }
 
 const INPUT = "w-full min-w-0 rounded-xl border border-line px-4 py-3 text-lg";
 
-export function PriorityPanel({ configured, connectedTo }: PriorityState) {
+export function PriorityPanel({ configured, connectedTo, autoPaused, lastAuto }: PriorityState) {
   const router = useRouter();
   const { t, locale } = useI18n();
   const p = t.app.priority;
@@ -61,7 +65,20 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
           <ActionButton action={disconnectPriorityAction} label={p.disconnect} pendingLabel={p.disconnecting} variant="ghost" confirm={p.disconnectConfirm} />
         </div>
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-good" : "text-bad"}>{msg.text}</p>}
+        <div className="rounded-2xl border border-line bg-surface/60 px-4 py-3">
+          <p className="font-semibold">{p.autoTitle}</p>
+          {autoPaused ? (
+            <p className="text-bad">{p.autoPaused}</p>
+          ) : !lastAuto ? (
+            <p className="text-ink-soft">{p.autoNever}</p>
+          ) : lastAuto.status === "failed" ? (
+            <p className="text-bad">{p.autoFailed(timeAgo(lastAuto.at, locale), actionError(t, { code: lastAuto.error ?? "", message: t.app.errors.priority_failed }))}</p>
+          ) : (
+            <p className="text-ink-soft">{lastAuto.status === "succeeded" ? p.autoLast(timeAgo(lastAuto.at, locale)) : p.autoRunning}</p>
+          )}
+        </div>
         <MoreDetails label={t.app.moreDetails}>
+          <p>{p.helpAuto}</p>
           <p>{p.helpData}</p>
         </MoreDetails>
       </div>

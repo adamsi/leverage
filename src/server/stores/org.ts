@@ -19,6 +19,14 @@ export interface Membership {
   role: Role;
 }
 
+const ORG_COLS = "id, name, industry_profile, currency, onboarding_answers, ai_enabled, data_mode";
+
+/** For background jobs, where there is no signed-in person: the business the job row belongs to. */
+export async function getOrg(orgId: string): Promise<Org | null> {
+  const [org] = await db()<Org[]>`select ${db().unsafe(ORG_COLS)} from organizations where id = ${orgId}`;
+  return org ?? null;
+}
+
 export async function getOrgForUser(userId: string): Promise<Membership | null> {
   const [row] = await db()<(Org & { role: Role })[]>`
     select o.id, o.name, o.industry_profile, o.currency, o.onboarding_answers, o.ai_enabled, o.data_mode, m.role
@@ -111,7 +119,7 @@ export async function updateOrg(
     where id = ${orgId}`;
 }
 
-const EXPORT_TABLES = ["data_sources", "sync_runs", "sales_facts", "marketing_facts", "inventory_facts", "finance_facts", "analysis_runs", "opportunities", "opportunity_events", "outcomes"];
+const EXPORT_TABLES = ["data_sources", "sync_runs", "sales_facts", "marketing_facts", "inventory_facts", "finance_facts", "analysis_runs", "opportunities", "opportunity_events", "outcomes", "jobs"];
 
 /** Every org-scoped table, for the "download all data" export. */
 export async function exportOrgData(orgId: string): Promise<Record<string, unknown[]>> {

@@ -375,6 +375,13 @@ const en = {
     disconnecting: "Disconnecting…",
     disconnectConfirm: "Forget the saved Priority login? Data already synced stays.",
     privacyLine: "Read-only. The login is stored encrypted.",
+    autoTitle: "Automatic sync",
+    autoNever: "Runs every night. It has not run yet.",
+    autoLast: (when: string) => `Runs every night. Last run: ${when}.`,
+    autoRunning: "Running now…",
+    autoFailed: (when: string, reason: string) => `The last run (${when}) failed. ${reason}`,
+    autoPaused: "Paused: Priority refused the saved login. Disconnect and connect again to resume.",
+    helpAuto: "Every night we sync from Priority and, if you are on your own data, run the analysis again. A failed night is tried again the next night. A refused login is not tried again, because Priority locks a user after a few failed logins.",
     helpConnect:
       "Your Priority administrator can give you the address (the Send Program Activation Link program) and create an access token (the REST Interface Access Tokens form). These forms must be open for API use: SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.",
     helpData:
@@ -806,6 +813,13 @@ const he: typeof en = {
     disconnecting: "מנתק…",
     disconnectConfirm: "לשכוח את פרטי הכניסה ל־Priority? נתונים שכבר סונכרנו יישארו.",
     privacyLine: "קריאה בלבד. פרטי הכניסה נשמרים מוצפנים.",
+    autoTitle: "סנכרון אוטומטי",
+    autoNever: "רץ כל לילה. עדיין לא רץ.",
+    autoLast: (when) => `רץ כל לילה. ריצה אחרונה: ${when}.`,
+    autoRunning: "רץ עכשיו…",
+    autoFailed: (when, reason) => `הריצה האחרונה (${when}) נכשלה. ${reason}`,
+    autoPaused: "מושהה: Priority דחתה את פרטי הכניסה השמורים. נתקו והתחברו מחדש כדי לחדש.",
+    helpAuto: "כל לילה אנחנו מסנכרנים מ־Priority, ואם אתם על הנתונים שלכם, מריצים את הניתוח מחדש. לילה שנכשל מנוסה שוב בלילה הבא. כניסה שנדחתה לא מנוסה שוב, כי Priority נועלת משתמש אחרי כמה ניסיונות כניסה שנכשלו.",
     helpConnect:
       "מנהל ה־Priority שלכם יכול לתת את הכתובת (התוכנית \"שליחת קישור להפעלת תוכנית\") וליצור אסימון גישה (המסך \"אסימוני גישה לממשק REST\"). המסכים האלה צריכים להיות פתוחים לשימוש ב־API: ‏SALESINVOICEITEMS, PURCHASEINVOICEITEMS, LOGPART, PARTBAL.",
     helpData:
