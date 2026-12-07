@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireContext } from "@/server/auth";
 import { getI18n } from "@/i18n/server";
 import { Nav } from "@/components/nav";
+import { ChatPanel } from "@/components/chat-panel";
+import { chatAvailable } from "@/server/services/chat";
 
 // Server Actions on these pages run the analysis (AI text can take up to 15 s).
 export const maxDuration = 60;
@@ -21,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
         <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-10">{children}</main>
       </div>
+      {chatAvailable(org) && <ChatPanel canAct={role !== "viewer"} />}
     </div>
   );
 }
