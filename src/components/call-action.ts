@@ -1,3 +1,4 @@
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import type { ActionResult } from "@/server/actions/result";
 
 /** Waits before the second and third attempt. */
@@ -15,6 +16,8 @@ export async function callAction<T>(action: () => Promise<ActionResult<T>>, onRe
       if (res) return res;
       return { ok: false, error: { code: "unexpected", message: "Something went wrong. Please try again." } };
     } catch (err) {
+      // The page was opened before a new version went live; only a reload can call the new server.
+      if (unstable_isUnrecognizedActionError(err)) return { ok: false, error: { code: "stale_page", message: "The app was updated. Reload the page and try again." } };
       const offline = err instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false);
       if (!offline) {
         console.error(err);

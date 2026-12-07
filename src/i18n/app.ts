@@ -417,6 +417,7 @@ const en = {
     too_many: "Too many runs in a short time. Wait a minute and try again.",
     network: "Connection problem. Check your internet and try again.",
     unexpected: "Something went wrong. Please try again.",
+    stale_page: "The app was updated. Reload the page and try again.",
     email_invalid: "Enter a valid email address.",
   },
 };
@@ -838,6 +839,7 @@ const he: typeof en = {
     too_many: "יותר מדי הרצות בזמן קצר. חכו דקה ונסו שוב.",
     network: "בעיית חיבור. בדקו את האינטרנט ונסו שוב.",
     unexpected: "משהו השתבש. נסו שוב.",
+    stale_page: "האפליקציה עודכנה. רעננו את הדף ונסו שוב.",
     email_invalid: "הזינו כתובת אימייל תקינה.",
   },
 };
