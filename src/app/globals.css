@@ -97,22 +97,11 @@ html:has(.lv-page) {
   transform: translateY(32px);
 }
 
-.lv-bar {
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms);
-}
-.lv-fade {
-  opacity: 0;
-  transition: opacity 0.6s ease var(--d, 0ms);
-}
 .lv-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 1.3s cubic-bezier(0.6, 0, 0.2, 1) var(--d, 0ms);
 }
-[data-in] .lv-bar { transform: none; }
-[data-in] .lv-fade { opacity: 1; }
 [data-in] .lv-line { stroke-dashoffset: 0; }
 
 .lv-hub { box-shadow: 0 0 0 0 rgb(10 140 255 / 0.45); }
@@ -123,8 +112,6 @@ html:has(.lv-page) {
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal]:not([data-in]) { opacity: 1; transform: none; }
-  .lv-bar { transform: none; }
-  .lv-fade { opacity: 1; }
   .lv-line { stroke-dashoffset: 0; }
 }
 

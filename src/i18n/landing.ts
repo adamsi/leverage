@@ -1,14 +1,6 @@
 /** Landing page text. `he` must match the shape of `en`. */
 
-/** Example-business money: whole units with the currency symbol, "−" for negatives, optional "+". */
-const moneyIn = (cur: string) => (n: number, plus = false) =>
-  (n < 0 ? "−" : plus ? "+" : "") + cur + Math.abs(n).toLocaleString("en-US");
-const usd = moneyIn("$");
-const ils = moneyIn("₪");
-
 const en = {
-  cur: "$",
-  money: usd,
   arrow: "→",
   nav: { label: "Main", home: "Leverage home", cta: "Get early access" },
   hero: {
@@ -19,24 +11,6 @@ const en = {
     secondary: "See how it works",
     note: "Two weeks free for selected companies.",
     video: "A short video about Leverage",
-  },
-  preview: {
-    business: "Example business",
-    context: "Online store · last 30 days",
-    simulated: "Simulated",
-    revenue: "Monthly revenue",
-    profit: "Operating profit",
-    margin: "Profit margin",
-    recoverable: "Recoverable each month",
-    bridgeTitle: "Profit bridge",
-    bridgeCaption: "Monthly operating profit, today → possible",
-    bars: {
-      today: "Profit today",
-      ads: "Ad budget",
-      inventory: "Inventory",
-      smallOrders: "Small orders",
-      potential: "Potential",
-    },
   },
   how: {
     title: "How it works",
@@ -82,8 +56,6 @@ const en = {
 };
 
 const he: typeof en = {
-  cur: "₪",
-  money: ils,
   arrow: "←",
   nav: { label: "ראשי", home: "Leverage – דף הבית", cta: "לגישה מוקדמת" },
   hero: {
@@ -94,24 +66,6 @@ const he: typeof en = {
     secondary: "איך זה עובד",
     note: "שבועיים בחינם לחברות נבחרות.",
     video: "סרטון קצר על Leverage",
-  },
-  preview: {
-    business: "עסק לדוגמה",
-    context: "חנות אונליין · 30 הימים האחרונים",
-    simulated: "נתוני הדגמה",
-    revenue: "הכנסות בחודש",
-    profit: "רווח תפעולי",
-    margin: "שיעור רווח",
-    recoverable: "אפשר להחזיר בכל חודש",
-    bridgeTitle: "גשר הרווח",
-    bridgeCaption: "רווח תפעולי חודשי, מהיום ← לפוטנציאל",
-    bars: {
-      today: "רווח היום",
-      ads: "תקציב פרסום",
-      inventory: "מלאי",
-      smallOrders: "הזמנות קטנות",
-      potential: "פוטנציאל",
-    },
   },
   how: {
     title: "איך זה עובד",

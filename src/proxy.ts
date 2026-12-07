@@ -7,10 +7,13 @@ const isPublic = createRouteMatcher(["/", "/join", "/sign-in(.*)", "/sign-up(.*)
 const LANDING_HOST = "leverage-brand.vercel.app";
 
 export default clerkMiddleware(async (auth, req) => {
-  if (req.headers.get("host") === LANDING_HOST) {
-    const { pathname } = req.nextUrl;
+  const host = req.headers.get("host") ?? "";
+  const { pathname } = req.nextUrl;
+  if (host === LANDING_HOST) {
     if (pathname === "/") return NextResponse.rewrite(new URL("/join", req.url));
     if (!pathname.startsWith("/api/")) return NextResponse.redirect(new URL("/", req.url)); // the app is not served on this address
+  } else if (pathname === "/join" && !host.startsWith("localhost")) {
+    return NextResponse.redirect(new URL("/", req.url)); // the landing page is not served on the app's address (local runs keep it for development and tests)
   }
   if (!isPublic(req)) await auth.protect();
 });

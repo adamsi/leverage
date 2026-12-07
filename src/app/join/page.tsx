@@ -1,6 +1,5 @@
 import { Logo, LogoMark } from "@/components/brand";
 import { AccessForm } from "@/components/landing/access-form";
-import { ProductPreview } from "@/components/landing/product-preview";
 import { RevealObserver } from "@/components/landing/reveal";
 import { Silos } from "@/components/landing/silos";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -24,7 +23,7 @@ export default async function JoinPage() {
   return (
     <div id="top" className="lv-page overflow-x-clip bg-card">
       <noscript>
-        <style>{"[data-reveal]{opacity:1!important;transform:none!important}.lv-bar{transform:none!important}.lv-line{stroke-dashoffset:0!important}.lv-fade{opacity:1!important}"}</style>
+        <style>{"[data-reveal]{opacity:1!important;transform:none!important}.lv-line{stroke-dashoffset:0!important}"}</style>
       </noscript>
       <RevealObserver />
 
@@ -88,9 +87,6 @@ export default async function JoinPage() {
             </video>
           </div>
 
-          <div data-reveal className={`${wrap} mt-14 sm:mt-20`}>
-            <ProductPreview t={t} />
-          </div>
         </section>
 
         {/* How it works */}
