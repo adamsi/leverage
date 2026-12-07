@@ -89,7 +89,7 @@ export default async function JoinPage() {
             </h2>
             <ol className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
               {t.how.steps.map((s, i) => (
-                <li key={s.title} data-reveal style={{ transitionDelay: `${i * 90}ms` }} className="border-t border-ink pt-5">
+                <li key={i} data-reveal style={{ transitionDelay: `${i * 90}ms` }} className="border-t border-ink pt-5">
                   <span className="num font-display text-sm font-semibold text-brand">0{i + 1}</span>
                   <h3 className="mt-3 text-2xl font-semibold">{s.title}</h3>
                   <p className="mt-2 leading-relaxed text-ink-soft">{s.body}</p>
