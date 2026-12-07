@@ -48,12 +48,11 @@ describe("admin panel queries", () => {
   });
 
   it("lists early-access requests, one per email", async () => {
-    const r = { email: "dana@shop.example", name: "Dana", company: "Shop", website: null, phone: null, locale: "he" };
-    await saveAccessRequest(r);
-    await saveAccessRequest({ ...r, company: "Shop Ltd", phone: "050-0000000" });
-    await saveAccessRequest({ ...r, email: "omer@other.example" });
+    await saveAccessRequest({ email: "dana@shop.example", phone: null, locale: "he" });
+    await saveAccessRequest({ email: "dana@shop.example", phone: "050-0000000", locale: "he" });
+    await saveAccessRequest({ email: null, phone: "052-1111111", locale: "en" });
     const rows = await adminRequests();
     expect(rows).toHaveLength(2);
-    expect(rows.find((x) => x.email === r.email)).toMatchObject({ company: "Shop Ltd", phone: "050-0000000" });
+    expect(rows.find((x) => x.email === "dana@shop.example")).toMatchObject({ phone: "050-0000000" });
   });
 });

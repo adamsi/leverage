@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { Logo, LogoMark } from "@/components/brand";
 import { AccessForm } from "@/components/landing/access-form";
 import { ProductPreview } from "@/components/landing/product-preview";
 import { RevealObserver } from "@/components/landing/reveal";
+import { Silos } from "@/components/landing/silos";
 import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
 
@@ -17,33 +17,28 @@ const wrap = "mx-auto w-full max-w-5xl px-5 sm:px-8";
 const h2 = "text-3xl leading-[1.1] font-semibold text-balance sm:text-5xl";
 const pill = "inline-flex h-13 items-center justify-center gap-2 rounded-full px-7 text-lg font-semibold transition";
 
-const opportunities = [3672, 7905, 2633];
-
 /** Landing page: what Leverage does, and a short form to ask for early access. */
 export default async function JoinPage() {
   const { t: dict } = await getI18n();
   const t = dict.landing;
   return (
-    <div className="lv-page overflow-x-clip bg-card">
+    <div id="top" className="lv-page overflow-x-clip bg-card">
       <noscript>
-        <style>{"[data-reveal]{opacity:1!important;transform:none!important}.lv-bar{transform:none!important}.lv-fade{opacity:1!important}"}</style>
+        <style>{"[data-reveal]{opacity:1!important;transform:none!important}.lv-bar{transform:none!important}.lv-line{stroke-dashoffset:0!important}.lv-fade{opacity:1!important}"}</style>
       </noscript>
       <RevealObserver />
 
       <nav aria-label={t.nav.label} className="sticky top-0 z-50 border-b border-line/70 bg-card/85 backdrop-blur-xl">
         <div className={`${wrap} flex h-16 items-center justify-between gap-3`}>
-          <Link href="/join" aria-label={t.nav.home} className="shrink-0">
+          <a href="#top" aria-label={t.nav.home} className="shrink-0">
             <LogoMark id="nav-mark" className="h-8 w-8 sm:hidden" />
             <Logo className="hidden h-7 w-auto sm:block" />
-          </Link>
+          </a>
           <div className="flex items-center gap-3 sm:gap-5">
             <LanguageSwitch className="whitespace-nowrap" />
-            <Link href="/sign-in" className="text-[0.95rem] font-medium whitespace-nowrap text-ink-soft hover:text-ink">
-              {t.nav.signIn}
-            </Link>
             <a
               href="#access"
-              className="hidden h-10 items-center rounded-full bg-ink px-5 text-[0.95rem] font-semibold whitespace-nowrap text-white transition hover:bg-brand-deep sm:inline-flex"
+              className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-[0.95rem] font-semibold whitespace-nowrap text-white transition hover:bg-brand-deep sm:px-5"
             >
               {t.nav.cta}
             </a>
@@ -81,6 +76,19 @@ export default async function JoinPage() {
           </div>
 
           <div className={`${wrap} lv-rise mt-14 sm:mt-20 [animation-delay:400ms]`}>
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster="/landing/ad-poster.jpg"
+              aria-label={t.hero.video}
+              className="aspect-video w-full rounded-[1.75rem] border border-line bg-ink shadow-[0_40px_100px_-40px_rgb(20_80_230_/_0.45)]"
+            >
+              <source src="/landing/ad-en.mp4" type="video/mp4" />
+            </video>
+          </div>
+
+          <div data-reveal className={`${wrap} mt-14 sm:mt-20`}>
             <ProductPreview t={t} />
           </div>
         </section>
@@ -103,33 +111,16 @@ export default async function JoinPage() {
           </div>
         </section>
 
-        {/* Opportunities */}
-        <section aria-labelledby="opps-title" className="bg-surface py-24 sm:py-32">
-          <div className={wrap}>
-            <div data-reveal className="max-w-3xl">
-              <h2 id="opps-title" className={h2}>
-                {t.opps.title}
+        {/* Why */}
+        <section aria-labelledby="why-title" className="bg-surface py-24 sm:py-32">
+          <div className={`${wrap} grid items-center gap-12 lg:grid-cols-2 lg:gap-16`}>
+            <div data-reveal>
+              <h2 id="why-title" className={h2}>
+                {t.why.title} <span className="text-gradient">{t.why.titleAccent}</span>
               </h2>
-              <p className="mt-5 text-lg text-ink-soft">
-                {t.opps.introBefore}
-                <strong className="num font-semibold text-ink">{t.money(14210)}</strong>
-                {t.opps.introAfter}
-              </p>
+              <p className="mt-5 text-lg leading-relaxed text-ink-soft">{withBrand(t.why.body)}</p>
             </div>
-            <ul data-reveal className="mt-12 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-card">
-              {t.opps.items.map((o, i) => (
-                <li key={o.title} className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:p-8">
-                  <div className="max-w-xl">
-                    <h3 className="text-xl font-semibold sm:text-2xl">{o.title}</h3>
-                    <p className="mt-1.5 leading-relaxed text-ink-soft">{o.problem}</p>
-                  </div>
-                  <p className="num font-display text-3xl font-semibold whitespace-nowrap text-good sm:text-4xl">
-                    <bdi>{t.money(opportunities[i], true)}</bdi>
-                    <span className="text-base font-medium text-muted">{t.opps.perMonth}</span>
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <Silos t={t.why} />
           </div>
         </section>
 
@@ -137,7 +128,7 @@ export default async function JoinPage() {
         <section aria-labelledby="trust-title" className="py-24 sm:py-32">
           <div data-reveal className={`${wrap} flex flex-col items-center text-center`}>
             <h2 id="trust-title" className={h2}>
-              {t.trust.title}
+              {withBrand(t.trust.title)}
             </h2>
             <p className="mt-5 max-w-xl text-lg text-ink-soft sm:text-xl">{t.trust.body}</p>
             <ul className="mt-10 flex flex-col gap-3 text-start sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8">

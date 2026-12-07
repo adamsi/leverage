@@ -15,13 +15,10 @@ export default async function AdminRequestsPage() {
         {rows.map((row) => (
           <tr key={row.id}>
             <td className="whitespace-nowrap">{when(row.createdAt, locale)}</td>
-            <td>{row.name}</td>
-            <td>{row.company}</td>
             <td className="[overflow-wrap:anywhere]">
-              <a href={`mailto:${row.email}`} className="text-brand hover:underline"><bdi dir="ltr">{row.email}</bdi></a>
+              {row.email ? <a href={`mailto:${row.email}`} className="text-brand hover:underline"><bdi dir="ltr">{row.email}</bdi></a> : a.none}
             </td>
             <td className="whitespace-nowrap"><bdi dir="ltr">{row.phone ?? a.none}</bdi></td>
-            <td className="[overflow-wrap:anywhere]"><bdi dir="ltr">{row.website ?? a.none}</bdi></td>
           </tr>
         ))}
       </Table>

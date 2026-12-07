@@ -149,10 +149,7 @@ export async function adminActivity(onlyFailed = false): Promise<AdminActivity[]
 
 export interface AdminRequest {
   id: string;
-  email: string;
-  name: string;
-  company: string;
-  website: string | null;
+  email: string | null;
   phone: string | null;
   locale: string;
   createdAt: Date;

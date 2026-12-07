@@ -10,7 +10,7 @@ const en = {
   cur: "$",
   money: usd,
   arrow: "→",
-  nav: { label: "Main", home: "Leverage home", signIn: "Sign in", cta: "Get early access" },
+  nav: { label: "Main", home: "Leverage home", cta: "Get early access" },
   hero: {
     title: "Your business is leaking profit.",
     titleAccent: "Leverage finds it.",
@@ -18,6 +18,7 @@ const en = {
     cta: "Get early access",
     secondary: "See how it works",
     note: "Two weeks free for selected companies.",
+    video: "A short video about Leverage",
   },
   preview: {
     business: "Example business",
@@ -45,28 +46,21 @@ const en = {
       { title: "Verify", body: "Act on one, then see what it really earned." },
     ],
   },
-  opps: {
-    title: "Clear opportunities, priced in dollars.",
-    introBefore: "Three findings from our example business, worth ",
-    introAfter: " a month together.",
-    perMonth: "/mo",
-    items: [
-      {
-        title: "Rebalance Meta Ads spend",
-        problem: "Part of the ad budget goes to campaigns whose orders mostly come back as returns.",
-      },
-      {
-        title: "Free cash from overstock and stop stockouts",
-        problem: "Cash sits in slow sellers on the shelf while best sellers keep running out.",
-      },
-      {
-        title: "Make small orders pay their way",
-        problem: `Orders under ${usd(25)} cost more to pick, pack and ship than they bring in.`,
-      },
-    ],
+  why: {
+    title: "Each system looks fine.",
+    titleAccent: "Together, they don’t.",
+    body: "Losses hide in the gaps between your systems. Leverage joins them up.",
+    silos: {
+      sales: { name: "Sales", note: "Shopify, POS" },
+      marketing: { name: "Marketing", note: "Meta, Google Ads" },
+      inventory: { name: "Inventory", note: "Stock sheets" },
+      finance: { name: "Finance", note: "Accounting, bank" },
+    },
+    hub: "One view",
+    hubNote: "True profit per order",
   },
   trust: {
-    title: "AI never invents numbers.",
+    title: "Leverage never invents numbers.",
     body: "Plain calculations do the math. AI only explains it.",
     items: ["Every figure comes from your own data", "Each number in the text is checked against the math", "Estimates and verified results never mix"],
   },
@@ -76,12 +70,8 @@ const en = {
     points: ["Two weeks free for selected companies", "A short call to see if it fits your business", "Your feedback shapes what we build next"],
     emailLead: "Prefer email?",
     form: {
-      name: "Full name",
-      email: "Work email",
-      company: "Business name",
-      website: "Store website",
+      email: "Email",
       phone: "Phone",
-      optional: "optional",
       submit: "Request early access",
       sending: "Sending…",
       privacy: "We use your details only to contact you about Leverage.",
@@ -95,7 +85,7 @@ const he: typeof en = {
   cur: "₪",
   money: ils,
   arrow: "←",
-  nav: { label: "ראשי", home: "Leverage – דף הבית", signIn: "כניסה", cta: "לגישה מוקדמת" },
+  nav: { label: "ראשי", home: "Leverage – דף הבית", cta: "לגישה מוקדמת" },
   hero: {
     title: "הרווח של העסק שלך דולף.",
     titleAccent: "Leverage מוצא איפה.",
@@ -103,6 +93,7 @@ const he: typeof en = {
     cta: "לגישה מוקדמת",
     secondary: "איך זה עובד",
     note: "שבועיים בחינם לחברות נבחרות.",
+    video: "סרטון קצר על Leverage",
   },
   preview: {
     business: "עסק לדוגמה",
@@ -130,28 +121,21 @@ const he: typeof en = {
       { title: "מוודאים", body: "מיישמים אחת, ורואים כמה היא הרוויחה בפועל." },
     ],
   },
-  opps: {
-    title: "הזדמנויות ברורות, עם סכום בשקלים.",
-    introBefore: "שלוש תובנות מהעסק לדוגמה, ששוות יחד ",
-    introAfter: " בחודש.",
-    perMonth: " לחודש",
-    items: [
-      {
-        title: "לאזן מחדש את התקציב ב־Meta Ads",
-        problem: "חלק מתקציב הפרסום הולך לקמפיינים שרוב ההזמנות מהם חוזרות.",
-      },
-      {
-        title: "לשחרר כסף ממלאי עודף ולהפסיק חוסרים",
-        problem: "כסף תקוע במוצרים שזזים לאט על המדף, בזמן שהלהיטים שוב ושוב אוזלים.",
-      },
-      {
-        title: "לגרום להזמנות קטנות להשתלם",
-        problem: `ליקוט, אריזה ומשלוח של הזמנות מתחת ל־${ils(25)} עולים יותר ממה שהן מכניסות.`,
-      },
-    ],
+  why: {
+    title: "כל מערכת נראית בסדר.",
+    titleAccent: "ביחד\u00a0– ממש\u00a0לא.",
+    body: "ההפסדים מסתתרים בפערים בין המערכות. Leverage מחבר ביניהן.",
+    silos: {
+      sales: { name: "מכירות", note: "Shopify, קופה" },
+      marketing: { name: "שיווק", note: "Meta, Google Ads" },
+      inventory: { name: "מלאי", note: "גיליונות מלאי" },
+      finance: { name: "כספים", note: "הנהלת חשבונות, בנק" },
+    },
+    hub: "תמונה אחת",
+    hubNote: "הרווח האמיתי בכל הזמנה",
   },
   trust: {
-    title: "ה־AI אף פעם לא ממציא מספרים.",
+    title: "Leverage אף פעם לא ממציא מספרים.",
     body: "את החישובים עושות נוסחאות פשוטות. ה־AI רק מסביר.",
     items: ["כל מספר מגיע מהנתונים שלך", "כל מספר בטקסט נבדק מול החישוב", "הערכות ותוצאות מאומתות לא מתערבבות"],
   },
@@ -161,12 +145,8 @@ const he: typeof en = {
     points: ["שבועיים בחינם לחברות נבחרות", "שיחה קצרה כדי לראות אם זה מתאים לעסק שלך", "המשוב שלך קובע מה נבנה בהמשך"],
     emailLead: "מעדיפים מייל?",
     form: {
-      name: "שם מלא",
-      email: "אימייל בעבודה",
-      company: "שם העסק",
-      website: "אתר החנות",
+      email: "אימייל",
       phone: "טלפון",
-      optional: "לא חובה",
       submit: "לבקש גישה מוקדמת",
       sending: "שולחים…",
       privacy: "הפרטים משמשים רק כדי ליצור איתך קשר בנוגע ל־Leverage.",

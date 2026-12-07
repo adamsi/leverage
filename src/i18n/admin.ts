@@ -72,7 +72,7 @@ const en = {
   requests: {
     line: (n: number) => `${n} requests from the landing page, newest first.`,
     empty: "No requests yet.",
-    cols: { when: "When", name: "Name", business: "Business", email: "Email", phone: "Phone", site: "Website" },
+    cols: { when: "When", email: "Email", phone: "Phone" },
   },
   activity: {
     line: "The latest 100 analysis runs, imports and nightly syncs, with the real error customers never see.",
@@ -192,7 +192,7 @@ const he: typeof en = {
   requests: {
     line: (n) => `${n} בקשות מדף הנחיתה, מהחדשה לישנה.`,
     empty: "עדיין אין בקשות.",
-    cols: { when: "מתי", name: "שם", business: "עסק", email: "אימייל", phone: "טלפון", site: "אתר" },
+    cols: { when: "מתי", email: "אימייל", phone: "טלפון" },
   },
   activity: {
     line: "100 הניתוחים, הייבואים והסנכרונים הליליים האחרונים, עם השגיאה האמיתית שהלקוח לא רואה.",
