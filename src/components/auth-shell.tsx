@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
+import { AuthCard } from "./auth-card";
 import { Logo } from "./brand";
 import { LanguageSwitch } from "./language-switch";
 
@@ -25,7 +26,7 @@ export async function AuthShell({ title, children }: { title: string; children: 
         <Link href="/" className="lg:hidden">
           <Logo className="h-9 w-auto" />
         </Link>
-        {children}
+        <AuthCard label={t.onboarding.auth.loading}>{children}</AuthCard>
       </section>
     </main>
   );
