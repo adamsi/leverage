@@ -5,7 +5,7 @@ import { lastCompleteMonth } from "@/domain/results";
 import type { ProfileId } from "@/engine/profiles";
 import { generateSimulated } from "@/integrations/simulated";
 import { validateRows, type Mapping, type Table } from "@/integrations/file-import";
-import type { Org } from "../stores/org";
+import { addDomain, type Org } from "../stores/org";
 import { ensureSource, fileAlreadyImported, finishRun, replaceFacts, startRun, type SourceKind } from "../stores/data";
 
 const seedFor = (orgId: string) => parseInt(createHash("sha256").update(orgId).digest("hex").slice(0, 8), 16);
@@ -54,6 +54,7 @@ export async function importTable(
   try {
     const n = await replaceFacts(org.id, sourceId, category, records);
     await finishRun(org.id, runId, sourceId, { records: n });
+    await addDomain(org.id, category);
     console.info(JSON.stringify({ event: "import", org: org.id, run: runId, kind, category, records: n }));
     return { ok: true, records: n, duplicate: false };
   } catch (err) {

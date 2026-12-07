@@ -12,6 +12,7 @@ import { BarList, EstimateVsVerified } from "@/components/charts";
 import { SimulatedBadge } from "@/components/chips";
 import { DeleteOutcome, OutcomeForm, WorkflowControls } from "@/components/workflow";
 import { monthName } from "@/components/format";
+import { CloseDetails } from "@/components/close-details";
 import { Card, Chip } from "@/components/ui";
 import { OpportunityHeadline } from "@/components/opportunity-headline";
 
@@ -135,27 +136,33 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
       </div>
 
       <details className="group rounded-[var(--radius-card)] border border-line bg-card shadow-[var(--shadow-soft)] open:pb-2">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-lg font-semibold text-brand sm:p-6">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-lg font-semibold text-brand sm:p-6 [&::-webkit-details-marker]:hidden">
           {c.moreDetails}
-          <span aria-hidden className="transition group-open:rotate-180">⌄</span>
+          <span className="flex items-center gap-1.5 rounded-full border border-line bg-white py-1.5 ps-3 pe-2.5 text-sm text-ink-soft">
+            <span className="group-open:hidden">{d.open}</span>
+            <span className="hidden group-open:inline">{d.close}</span>
+            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current transition group-open:rotate-180" aria-hidden>
+              <path d="M12 15.4 6.6 10 8 8.6l4 4 4-4 1.4 1.4-5.4 5.4Z" />
+            </svg>
+          </span>
         </summary>
         <div className="space-y-6 px-3 pb-3 sm:px-4">
       <Card>
-        <h2 className="text-2xl font-semibold">{msg(f.chart.title)}</h2>
+        <h2 className="font-sans text-lg font-semibold">{msg(f.chart.title)}</h2>
         <div className="mt-5"><BarList points={f.chart.points} currency={cur} locale={locale} /></div>
       </Card>
 
         <Card>
-        <h2 className="text-2xl font-semibold">{d.howCalculated}</h2>
-        <p className="mb-5 text-muted">{d.howCalculatedSub}</p>
+        <h2 className="font-sans text-lg font-semibold">{d.howCalculated}</h2>
+        <p className="mb-4 text-[0.95rem] text-muted">{d.howCalculatedSub}</p>
         <ol className="space-y-4">
           {f.calculations.map((calc, i) => (
             <li key={i} className="rounded-2xl border border-line p-4 sm:p-5">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                <h3 className="text-lg font-semibold"><span className="text-muted">{i + 1}.</span> {msg(calc.label)}</h3>
-                <p className="num text-xl font-semibold"><bdi>= {formatQuantity(calc.result, cur, locale)}</bdi></p>
+                <h3 className="font-sans text-base font-semibold"><span className="text-muted">{i + 1}.</span> {msg(calc.label)}</h3>
+                <p className="num text-base font-semibold"><bdi>= {formatQuantity(calc.result, cur, locale)}</bdi></p>
               </div>
-              <p className="mt-1 font-mono text-sm text-muted">{msg(calc.formula)}</p>
+              <p className="mt-1 text-sm text-muted">{msg(calc.formula)}</p>
               <table className="mt-3 w-full text-[0.95rem]">
                 <tbody>
                   {calc.inputs.map((inp, j) => (
@@ -173,20 +180,21 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
 
         <div className="grid gap-6 lg:grid-cols-3">
         <Card>
-          <h2 className="text-xl font-semibold">{d.assumptions}</h2>
-          <ul className="mt-3 list-disc space-y-2 ps-5 text-ink-soft">{f.assumptions.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
+          <h2 className="font-sans text-lg font-semibold">{d.assumptions}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-[0.95rem] text-ink-soft">{f.assumptions.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
         </Card>
         <Card>
-          <h2 className="text-xl font-semibold">{d.limitations}</h2>
-          <ul className="mt-3 list-disc space-y-2 ps-5 text-ink-soft">{f.limitations.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
+          <h2 className="font-sans text-lg font-semibold">{d.limitations}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-[0.95rem] text-ink-soft">{f.limitations.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
         </Card>
         <Card>
-          <h2 className="text-xl font-semibold">{d.confidenceTitle(level(o.confidenceLevel), o.confidenceScore)}</h2>
-          <ul className="mt-3 list-disc space-y-2 ps-5 text-ink-soft">{f.confidence.drivers.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
+          <h2 className="font-sans text-lg font-semibold">{d.confidenceTitle(level(o.confidenceLevel), o.confidenceScore)}</h2>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-[0.95rem] text-ink-soft">{f.confidence.drivers.map((a, i) => <li key={i}>{msg(a)}</li>)}</ul>
           <p className="mt-3 text-sm text-muted">{o.dataMode === "simulated" ? d.dataUsedSimulated : d.dataUsedReal}</p>
         </Card>
       </div>
 
+          <CloseDetails label={d.close} />
         </div>
       </details>
     </article>

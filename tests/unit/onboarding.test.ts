@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keywordProfile, OnboardingSchema, presetProfile } from "@/domain/onboarding";
+import { keywordProfile, OnboardingSchema, orgDomains, presetProfile } from "@/domain/onboarding";
 
 describe("onboarding", () => {
   it("maps preset industries", () => {
@@ -27,7 +27,19 @@ describe("onboarding", () => {
 
   it("accepts a minimal valid answer set and fills defaults", () => {
     const r = OnboardingSchema.parse(valid);
-    expect(r).toMatchObject({ businessName: "Acme", channels: [], systems: [], concern: "" });
+    expect(r).toMatchObject({ businessName: "Acme", channels: [], systems: [], concern: "", domains: ["sales", "marketing", "inventory", "finance"] });
+  });
+
+  it("needs at least one known area of data", () => {
+    expect(OnboardingSchema.parse({ ...valid, domains: ["finance", "sales"] }).domains).toEqual(["finance", "sales"]);
+    expect(OnboardingSchema.safeParse({ ...valid, domains: [] }).success).toBe(false);
+    expect(OnboardingSchema.safeParse({ ...valid, domains: ["hr"] }).success).toBe(false);
+  });
+
+  it("reads a business's areas in the standard order, and gives all four when none were stored", () => {
+    expect(orgDomains({ domains: ["finance", "sales", "hr"] })).toEqual(["sales", "finance"]);
+    expect(orgDomains({})).toEqual(["sales", "marketing", "inventory", "finance"]);
+    expect(orgDomains({ domains: [] })).toEqual(["sales", "marketing", "inventory", "finance"]);
   });
 
   it("rejects an empty or blank business name", () => {

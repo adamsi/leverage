@@ -86,6 +86,10 @@ test("sign in with Clerk and complete onboarding", async () => {
   await page.getByRole("button", { name: "Shopify" }).click();
   await page.getByLabel("Other tools").fill("Klaviyo");
   await page.getByRole("button", { name: "Continue →" }).click();
+  // Areas of data: a shop starts with all four chosen.
+  for (const area of ["Sales", "Marketing", "Inventory", "Finance"])
+    await expect(page.getByRole("button", { name: area, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Continue →" }).click();
   await page.getByLabel("Tell us in your own words").fill("Ads cost more every month");
   await page.getByRole("button", { name: "Continue →" }).click();
   await page.getByRole("button", { name: "USD" }).click();
@@ -101,6 +105,10 @@ test("dashboard shows KPIs, simulated banner and the top three opportunities", a
     await expect(page.getByRole("region", { name: "Key numbers" }).getByText(label, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Profit bridge" })).toBeVisible();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(3);
+  // Snapshot: one card per area, each with its total and split.
+  await expect(page.getByRole("heading", { name: "Snapshot" })).toBeVisible();
+  await expect(page.locator("[data-category]")).toHaveCount(4);
+  await expect(page.locator('[data-category="sales"]')).toContainText("Revenue by channel");
   await shot("dashboard");
   // The small "i" on a tile explains the number.
   const tip = page.getByRole("tooltip").filter({ hasText: "Operating profit as a share of revenue" });
@@ -118,9 +126,14 @@ test("opportunities list and filters", async () => {
   const csvExport = await page.request.get("/api/export/opportunities");
   expect(csvExport.headers()["content-type"]).toContain("text/csv");
   expect((await csvExport.text()).trim().split("\r\n")).toHaveLength(7); // header + 6 opportunities
-  await page.getByRole("link", { name: "Low", exact: true }).click();
+  // While the filtered list is on its way, the bar says so.
+  await page.route("**/opportunities?*", async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); });
+  await page.getByLabel("Risk").selectOption("low");
+  await expect(page.getByText("Loading…")).toBeVisible();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(4);
-  await page.getByRole("link", { name: "Any", exact: true }).click();
+  await page.unrouteAll({ behavior: "wait" });
+  await expect(page.getByText("4 of 6 shown")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.locator("main a[data-analyzer]")).toHaveCount(6);
 });
 
@@ -133,6 +146,8 @@ test("detail: accept, implement, record two outcomes", async () => {
   await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assumptions" })).toBeVisible();
   await shot("opportunity-detail");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "How we calculated it" })).toBeHidden();
 
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText("Currently: Accepted")).toBeVisible();
@@ -204,9 +219,15 @@ test("data sources: several files at once, recognised automatically", async () =
   await expect(mystery).toContainText("Imported 1 row.");
   await expect(page.getByText("File upload").first()).toBeVisible();
   await expect(page.getByText("ads-export.csv").first()).toBeVisible();
-  // Checklist: the uploaded kinds are in place (October is no longer the latest full month), the rest are missing.
-  await expect(page.locator('[data-category="marketing"]')).toContainText(/2 months, up to October 2026/);
-  await expect(page.locator('[data-category="sales"]')).toContainText("Missing");
+  // Snapshot of the data in use (still the demo data): pie by default, the same numbers as a table on request.
+  const marketing = page.locator('[data-category="marketing"]');
+  await expect(marketing).toContainText("In place");
+  await expect(marketing).toContainText("Ad spend by channel");
+  await expect(marketing.getByRole("img", { name: "Ad spend by channel" })).toBeVisible();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(marketing.getByRole("columnheader", { name: "Amount" })).toBeVisible();
+  await shot("data-sources-table");
+  await page.getByRole("button", { name: "Chart", exact: true }).click();
   // The same file again would replace the two rows just imported, and says so before importing.
   await page.getByRole("button", { name: "Clear the list" }).click();
   await page.locator('input[type="file"]').setInputFiles(files[0]);
@@ -215,6 +236,10 @@ test("data sources: several files at once, recognised automatically", async () =
   await expect(page.getByText(/Setup required|Connect Gmail|Find CSV/).first()).toBeVisible();
   // Priority: an address that is not a Priority API address is refused before anything is called.
   await page.getByRole("tab", { name: /Priority/ }).click();
+  // The guide lists the steps and gives a message to send to the Priority administrator.
+  await page.getByText("How to connect, step by step").click();
+  await expect(page.getByText(/REST Interface Access Tokens/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy the message" })).toBeVisible();
   await page.getByLabel("Priority API address").fill("https://example.com/not-priority");
   await page.getByLabel("API user name or access token").fill("someone");
   await page.getByRole("button", { name: "Connect", exact: true }).click();
@@ -237,14 +262,18 @@ test("settings: switch to professional services re-runs the analysis", async () 
   expect(Object.keys(await all.json())).toEqual(expect.arrayContaining(["business", "opportunities", "sales_facts", "outcomes"]));
   await shot("settings");
   await page.getByLabel("Industry profile").selectOption("professional_services");
+  await page.getByRole("button", { name: "Inventory", exact: true }).click(); // a services firm does not follow stock
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved. Analysis re-run with the new settings.")).toBeVisible({ timeout: 60_000 });
   await page.goto("/dashboard");
+  await expect(page.locator("[data-category]")).toHaveCount(3);
+  await expect(page.locator('[data-category="inventory"]')).toHaveCount(0);
   await page.getByText("What we couldn't check").click();
   await expect(page.getByText(/Stock analysis is not used for professional services/)).toBeVisible();
   // Switch back so later runs and screenshots tell the retail story.
   await page.goto("/settings");
   await page.getByLabel("Industry profile").selectOption("retail_ecommerce");
+  await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved. Analysis re-run with the new settings.")).toBeVisible({ timeout: 60_000 });
 });

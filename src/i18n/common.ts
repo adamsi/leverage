@@ -44,6 +44,8 @@ const en = {
   moreDetails: "More details",
   detail: {
     back: "All opportunities",
+    open: "Open",
+    close: "Close",
     noLongerDetected: "No longer detected in the latest analysis",
     aiExplained: "AI-written explanation, checked: every number in it comes from the calculations below.",
     templateExplained: "Standard explanation, written from the calculations below.",
@@ -118,6 +120,8 @@ const he: typeof en = {
   moreDetails: "פרטים נוספים",
   detail: {
     back: "לכל ההזדמנויות",
+    open: "פתיחה",
+    close: "סגירה",
     noLongerDetected: "לא זוהתה בניתוח האחרון",
     aiExplained: "הסבר שנכתב בעזרת AI ונבדק: כל מספר בו מגיע מהחישובים שלמטה.",
     templateExplained: "הסבר סטנדרטי, שנכתב מתוך החישובים שלמטה.",

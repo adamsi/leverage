@@ -2,17 +2,19 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CURRENCIES } from "@/domain/money";
+import { CATEGORIES, type Category } from "@/domain/types";
 import { updateSettingsAction } from "@/server/actions/settings";
 import { useI18n } from "@/i18n/client";
 import { callAction } from "./call-action";
+import { DomainIcon } from "./domain-icon";
 import { actionError } from "./format";
-import { Button, MoreDetails } from "./ui";
+import { Button, MoreDetails, cx } from "./ui";
 
 export function SettingsForm({
   initial,
   profiles,
 }: {
-  initial: { name: string; industryProfile: string; currency: string; aiEnabled: boolean };
+  initial: { name: string; industryProfile: string; currency: string; aiEnabled: boolean; domains: Category[] };
   profiles: { id: string; label: string }[];
 }) {
   const router = useRouter();
@@ -52,6 +54,28 @@ export function SettingsForm({
           </select>
         </label>
       </div>
+      <fieldset>
+        <legend className="mb-1 font-medium">{s.domains}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {CATEGORIES.map((c) => {
+            const on = v.domains.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                disabled={on && v.domains.length === 1}
+                onClick={() => setV({ ...v, domains: CATEGORIES.filter((x) => (x === c ? !on : v.domains.includes(x))) })}
+                className={cx("flex min-w-0 items-center gap-2 rounded-2xl border px-3 py-2.5 text-start font-semibold transition", on ? "border-brand bg-brand/5 ring-2 ring-brand/30" : "border-line bg-white text-muted hover:border-brand/40")}
+              >
+                <DomainIcon category={c} className="h-8 w-8 bg-brand/10 text-brand" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{t.app.categories[c].label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="mt-1 block text-sm text-muted">{s.domainsHint}</span>
+      </fieldset>
       <div className="rounded-2xl border border-line p-4">
         <label className="flex items-start gap-3">
           <input type="checkbox" checked={v.aiEnabled} onChange={(e) => setV({ ...v, aiEnabled: e.target.checked })} className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-brand)]" />

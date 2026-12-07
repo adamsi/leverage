@@ -1,9 +1,12 @@
 import { requireContext } from "@/server/auth";
 import { latestAnalysis } from "@/server/stores/analysis";
 import { listOpportunities } from "@/server/stores/opportunities";
-import { listSources } from "@/server/stores/data";
+import { snapshotRows } from "@/server/stores/data";
 import { runAnalysisAction } from "@/server/actions/analysis";
 import { formatMoney, formatPercent } from "@/domain/money";
+import { orgDomains } from "@/domain/onboarding";
+import { lastCompleteMonth } from "@/domain/results";
+import { buildSnapshot } from "@/domain/snapshot";
 import { getI18n } from "@/i18n/server";
 import { renderMsg } from "@/i18n/engine";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -12,7 +15,7 @@ import { BridgeChart, TrendChart } from "@/components/charts";
 import { KpiTile } from "@/components/kpi";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { change, monthName, timeAgo } from "@/components/format";
-import { DataChecklist } from "@/components/data-checklist";
+import { Snapshot } from "@/components/snapshot";
 import { PrintButton } from "@/components/print-button";
 import { ButtonLink, Card, EmptyState, MoreDetails, PageHeader } from "@/components/ui";
 
@@ -24,7 +27,18 @@ export async function generateMetadata() {
 export default async function DashboardPage() {
   const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
   const d = t.app.dashboard;
-  const [{ last, lastSuccess }, opps] = await Promise.all([latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode)]);
+  const [{ last, lastSuccess }, opps, totals] = await Promise.all([
+    latestAnalysis(org.id, org.dataMode), listOpportunities(org.id, org.dataMode), snapshotRows(org.id, org.dataMode),
+  ]);
+  const snapshot = (
+    <Snapshot
+      items={buildSnapshot(totals, orgDomains(org.onboardingAnswers))}
+      currency={org.currency}
+      current={lastCompleteMonth(new Date())}
+      simulated={org.dataMode === "simulated"}
+      compact
+    />
+  );
   const run = (
     <div className="no-print flex flex-wrap items-center gap-2">
       <PrintButton label={d.print} />
@@ -43,7 +57,7 @@ export default async function DashboardPage() {
           body={d.noDataBody}
           action={<ButtonLink href="/data-sources" size="lg">{d.addData}</ButtonLink>}
         />
-        {org.dataMode === "real" && <div className="mt-6"><DataChecklist sources={await listSources(org.id)} /></div>}
+        {org.dataMode === "real" && <div className="mt-6">{snapshot}</div>}
       </>
     );
   }
@@ -64,18 +78,18 @@ export default async function DashboardPage() {
       />
       {last?.status === "failed" && <FailedRun t={t} />}
 
-      <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
+      <section aria-label={d.keyNumbers} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5 print:grid-cols-5">
         <KpiTile label={d.revenue} info={d.info.revenue} value={formatMoney(m.revenue, org.currency, { compact: true })} change={change(m.revenue, m.previous?.revenue, "money", locale)} />
         <KpiTile label={d.operatingProfit} info={d.info.operatingProfit} value={formatMoney(m.operatingProfit, org.currency, { compact: true })} change={change(m.operatingProfit, m.previous?.operatingProfit, "money", locale)} />
         <KpiTile label={d.margin} info={d.info.margin} value={formatPercent(m.margin, 1)} change={change(m.margin, m.previous?.margin, "points", locale)} />
         <KpiTile label={d.opportunities} info={d.info.opportunities} value={String(open.length)} hint={open.length ? d.waiting : d.nothingOpen} />
-        <div className="col-span-2 md:col-span-4 xl:col-span-1">
+        <div className="col-span-2 md:col-span-4 xl:col-span-1 print:col-span-1">
           <KpiTile accent label={d.recover} info={d.info.recover} value={formatMoney(potential, org.currency, { compact: true })} hint={d.recoverHint} />
         </div>
       </section>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-5">
-        <Card className="min-w-0 xl:col-span-3">
+      <div className="mt-6 grid gap-6 xl:grid-cols-5 print:grid-cols-5">
+        <Card className="min-w-0 xl:col-span-3 print:col-span-3">
           <h2 className="text-2xl font-semibold">{d.bridgeTitle}</h2>
           <p className="mb-4 text-muted">{d.bridgeBody}</p>
           <BridgeChart
@@ -85,12 +99,14 @@ export default async function DashboardPage() {
             locale={locale}
           />
         </Card>
-        <Card className="min-w-0 xl:col-span-2">
+        <Card className="min-w-0 xl:col-span-2 print:col-span-2">
           <h2 className="text-2xl font-semibold">{d.trendTitle}</h2>
           <p className="mb-4 text-muted">{d.trendBody}</p>
           <TrendChart trend={m.trend} currency={org.currency} locale={locale} />
         </Card>
       </div>
+
+      <div className="mt-10">{snapshot}</div>
 
       <section className="mt-10">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
@@ -100,7 +116,7 @@ export default async function DashboardPage() {
         {top.length === 0 ? (
           <EmptyState title={d.nothingTitle} body={d.nothingBody} />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 print:grid-cols-3">
             {top.map((o) => <OpportunityCard key={o.id} o={o} compact />)}
           </div>
         )}
