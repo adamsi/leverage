@@ -99,7 +99,7 @@ export function ChatPanel({ canAct }: { canAct: boolean }) {
             ) : (
               items.map((m) => (
                 <div key={m.id} className={cx("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-start")}>
-                  <p dir="auto" className={cx("max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 [overflow-wrap:anywhere]", m.role === "user" ? "bg-brand text-white" : "bg-surface text-ink")}>
+                  <p dir="auto" data-role={m.role} className={cx("max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 [overflow-wrap:anywhere]", m.role === "user" ? "bg-brand text-white" : "bg-surface text-ink")}>
                     {m.content}
                   </p>
                   {m.proposals?.map((p, i) => (

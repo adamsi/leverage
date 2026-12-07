@@ -41,6 +41,16 @@ export function PriorityPanel({ configured, connectedTo, autoPaused, lastAuto }:
       </div>
     );
 
+  /** What to say about the nightly sync: paused, never ran, failed, running, or when it last ran. */
+  const autoStatus = () => {
+    if (autoPaused) return { bad: true, text: p.autoPaused };
+    if (!lastAuto) return { bad: false, text: p.autoNever };
+    const when = timeAgo(lastAuto.at, locale);
+    if (lastAuto.status === "failed") return { bad: true, text: p.autoFailed(when, actionError(t, { code: lastAuto.error ?? "", message: t.app.errors.priority_failed })) };
+    return { bad: false, text: lastAuto.status === "succeeded" ? p.autoLast(when) : p.autoRunning };
+  };
+  const auto = autoStatus();
+
   if (connectedTo)
     return (
       <div className="space-y-4">
@@ -67,15 +77,7 @@ export function PriorityPanel({ configured, connectedTo, autoPaused, lastAuto }:
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-good" : "text-bad"}>{msg.text}</p>}
         <div className="rounded-2xl border border-line bg-surface/60 px-4 py-3">
           <p className="font-semibold">{p.autoTitle}</p>
-          {autoPaused ? (
-            <p className="text-bad">{p.autoPaused}</p>
-          ) : !lastAuto ? (
-            <p className="text-ink-soft">{p.autoNever}</p>
-          ) : lastAuto.status === "failed" ? (
-            <p className="text-bad">{p.autoFailed(timeAgo(lastAuto.at, locale), actionError(t, { code: lastAuto.error ?? "", message: t.app.errors.priority_failed }))}</p>
-          ) : (
-            <p className="text-ink-soft">{lastAuto.status === "succeeded" ? p.autoLast(timeAgo(lastAuto.at, locale)) : p.autoRunning}</p>
-          )}
+          <p className={auto.bad ? "text-bad" : "text-ink-soft"}>{auto.text}</p>
         </div>
         <MoreDetails label={t.app.moreDetails}>
           <p>{p.helpAuto}</p>

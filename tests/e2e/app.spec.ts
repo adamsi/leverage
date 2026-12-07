@@ -281,6 +281,37 @@ test("account menu opens the admin panel; example businesses check out and downl
   expect((await page.request.get("/api/admin/examples/brightside-accounting/inventory.csv")).status()).toBe(404);
 });
 
+test("assistant: answers from the findings, and a change it prepares needs confirming", async () => {
+  test.skip(!process.env.OPENAI_API_KEY, "the assistant is only shown when OpenAI is set up");
+  test.setTimeout(180_000);
+  await page.goto("/opportunities?status=rejected");
+  const rejected = await page.locator("main a[data-analyzer]").count();
+  await page.getByRole("button", { name: "Ask the assistant" }).click();
+  const panel = page.getByRole("region", { name: "Assistant" });
+  await panel.getByRole("button", { name: "What should I do first?" }).click();
+  const replies = panel.locator('[data-role="assistant"]');
+  await expect(replies).toHaveCount(1, { timeout: 60_000 });
+  await expect(replies.first()).not.toBeEmpty();
+  await shot("assistant", false);
+
+  // The assistant only suggests; the status changes after the person confirms in the dialog.
+  await panel.getByRole("textbox").fill("Reject the opportunity with the smallest estimated impact that is still to review.");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByText("Suggested change")).toBeVisible({ timeout: 60_000 });
+  await panel.getByRole("button", { name: "Reject" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reject" }).click();
+  await expect(panel.getByText("Done", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("main a[data-analyzer]")).toHaveCount(rejected + 1);
+
+  // The conversation is kept for this person, and can be cleared.
+  await page.getByRole("button", { name: "Ask the assistant" }).click();
+  await expect(panel.locator('[data-role="user"]')).toHaveCount(2);
+  await panel.getByRole("button", { name: "Clear chat" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Clear chat" }).click();
+  await expect(panel.getByText("Try one of these:")).toBeVisible();
+});
+
 test("the admin panel is hidden from signed-out visitors", async ({ browser }) => {
   const ctx = await browser.newContext();
   const res = await ctx.request.get("/admin", { maxRedirects: 0 });
@@ -330,6 +361,13 @@ test("every main page in Hebrew (default language)", async ({ browser }) => {
   await page.goto("/settings");
   await page.locator("h1").first().waitFor();
   await shot("settings");
+  if (process.env.OPENAI_API_KEY) {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "שאלו את העוזר" }).click();
+    await page.getByRole("button", { name: "איך העסק מתפקד החודש?" }).click();
+    await expect(page.locator('[data-role="assistant"]')).toHaveCount(1, { timeout: 60_000 });
+    await shot("assistant", false);
+  }
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "מבט כללי" })).toBeVisible();
   await shot("admin-overview");

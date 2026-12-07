@@ -19,11 +19,9 @@ export interface Membership {
   role: Role;
 }
 
-const ORG_COLS = "id, name, industry_profile, currency, onboarding_answers, ai_enabled, data_mode";
-
 /** For background jobs, where there is no signed-in person: the business the job row belongs to. */
 export async function getOrg(orgId: string): Promise<Org | null> {
-  const [org] = await db()<Org[]>`select ${db().unsafe(ORG_COLS)} from organizations where id = ${orgId}`;
+  const [org] = await db()<Org[]>`select id, name, industry_profile, currency, onboarding_answers, ai_enabled, data_mode from organizations where id = ${orgId}`;
   return org ?? null;
 }
 

@@ -20,7 +20,7 @@ export async function listMessages(o: ChatOwner, limit: number): Promise<ChatMes
   const rows = await db()<ChatMessage[]>`
     select id, role, content from chat_messages
     where org_id = ${o.orgId} and user_id = ${o.userId} and data_mode = ${o.mode}
-    order by created_at desc, role limit ${limit}`;
+    order by created_at desc limit ${limit}`;
   return rows.reverse();
 }
 
