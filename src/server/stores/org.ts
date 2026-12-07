@@ -1,5 +1,5 @@
 import "server-only";
-import type { DataMode } from "@/domain/types";
+import type { Category, DataMode } from "@/domain/types";
 import { db } from "../db";
 
 export interface Org {
@@ -97,7 +97,7 @@ export async function createOrg(
 
 export async function updateOrg(
   orgId: string,
-  patch: Partial<Pick<Org, "name" | "industryProfile" | "currency" | "aiEnabled" | "dataMode">>,
+  patch: Partial<Pick<Org, "name" | "industryProfile" | "currency" | "aiEnabled" | "dataMode">> & { domains?: Category[] },
 ): Promise<void> {
   const sql = db();
   const o = patch;
@@ -107,8 +107,17 @@ export async function updateOrg(
       industry_profile = coalesce(${o.industryProfile ?? null}, industry_profile),
       currency = coalesce(${o.currency ?? null}, currency),
       ai_enabled = coalesce(${o.aiEnabled ?? null}, ai_enabled),
-      data_mode = coalesce(${o.dataMode ?? null}, data_mode)
+      data_mode = coalesce(${o.dataMode ?? null}, data_mode),
+      onboarding_answers = onboarding_answers || ${sql.json(o.domains ? { domains: o.domains } : {})}
     where id = ${orgId}`;
+}
+
+/** Data arrived for an area the business had left out: add it to its list, so its own data is never hidden. */
+export async function addDomain(orgId: string, category: Category) {
+  await db()`
+    update organizations
+    set onboarding_answers = jsonb_set(onboarding_answers, '{domains}', onboarding_answers->'domains' || to_jsonb(${category}::text))
+    where id = ${orgId} and jsonb_typeof(onboarding_answers->'domains') = 'array' and not onboarding_answers->'domains' ? ${category}`;
 }
 
 const EXPORT_TABLES = ["data_sources", "sync_runs", "sales_facts", "marketing_facts", "inventory_facts", "finance_facts", "analysis_runs", "opportunities", "opportunity_events", "outcomes"];

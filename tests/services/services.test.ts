@@ -4,7 +4,7 @@ import { runAnalysis } from "@/server/services/analysis";
 import { importTable, syncSimulated } from "@/server/services/sources";
 import { recordOutcome, transition } from "@/server/services/workflow";
 import { getOpportunity, listOpportunities, listOutcomes } from "@/server/stores/opportunities";
-import { countRowsInMonths, ensureSource, listSources, loadDatasets } from "@/server/stores/data";
+import { countRowsInMonths, ensureSource, listSources, loadDatasets, snapshotRows } from "@/server/stores/data";
 import { addInvite, createOrg, deleteOrg, exportOrgData, getOrgForUser, joinInvitedOrg, listTeam, removeMember, updateOrg } from "@/server/stores/org";
 import { overLimit, saveAnalysis, startAnalysis } from "@/server/stores/analysis";
 import { parseFile, suggestMapping } from "@/integrations/file-import";
@@ -46,6 +46,39 @@ describe("simulated sync", () => {
       { category: "marketing", rows: 3, months: 2, lastMonth: "2026-10" },
       { category: "sales", rows: 0, months: 0, lastMonth: null },
     ]);
+  });
+});
+
+describe("snapshot", () => {
+  it("totals one data mode only: ad spend by channel over the months in the file", async () => {
+    const { org } = await makeOrg("a");
+    await syncSimulated(org);
+    await importMarketing(org);
+    expect((await snapshotRows(org.id, "real")).sort((a, b) => a.label.localeCompare(b.label))).toEqual([
+      { category: "marketing", label: "Google Ads", value: 90000, firstMonth: "2026-10", lastMonth: "2026-10" },
+      { category: "marketing", label: "Meta Ads", value: 250050, firstMonth: "2026-09", lastMonth: "2026-10" },
+    ]);
+    const demo = await snapshotRows(org.id, "simulated");
+    expect(new Set(demo.map((r) => r.category))).toEqual(new Set(["sales", "marketing", "inventory", "finance"]));
+    // Stock is counted in its latest month only; the rest reach back 12 months.
+    const months = (c: string) => new Set(demo.filter((r) => r.category === c).flatMap((r) => [r.firstMonth, r.lastMonth])).size;
+    expect(months("inventory")).toBe(1);
+    expect(months("sales")).toBe(2);
+    expect(await snapshotRows((await makeOrg("b")).org.id, "real")).toEqual([]);
+  });
+
+  it("importing a file for an area the business left out adds that area; settings can change the list", async () => {
+    const { org, userId } = await makeOrg("a", { dataMode: "real" });
+    const areas = async () => (await getOrgForUser(userId))!.org.onboardingAnswers.domains;
+    await importMarketing(org);
+    expect(await areas()).toBeUndefined(); // a business from before the question keeps all four
+    await updateOrg(org.id, { domains: ["sales"] });
+    await updateOrg(org.id, { name: "renamed" });
+    expect(await areas()).toEqual(["sales"]);
+    await db()`delete from sync_runs where org_id = ${org.id}`; // so the same file is not a duplicate
+    await importMarketing(org);
+    await importMarketing(org);
+    expect(await areas()).toEqual(["sales", "marketing"]);
   });
 });
 

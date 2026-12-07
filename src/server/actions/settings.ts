@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CURRENCIES } from "@/domain/money";
+import { OnboardingSchema } from "@/domain/onboarding";
 import { PROFILES } from "@/engine/profiles";
 import { requireContext } from "../auth";
 import { deleteSource, hasRealData } from "../stores/data";
@@ -15,6 +16,7 @@ const SettingsInput = z.object({
   industryProfile: z.enum(Object.keys(PROFILES) as [string, ...string[]]),
   currency: z.enum(CURRENCIES),
   aiEnabled: z.boolean(),
+  domains: OnboardingSchema.shape.domains,
 });
 
 export async function updateSettingsAction(input: z.input<typeof SettingsInput>): Promise<ActionResult<{ reanalyzed: boolean }>> {

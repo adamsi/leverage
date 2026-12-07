@@ -1,13 +1,17 @@
 import { requireContext } from "@/server/auth";
+import { orgDomains } from "@/domain/onboarding";
+import { lastCompleteMonth } from "@/domain/results";
+import { buildSnapshot } from "@/domain/snapshot";
 import { getI18n } from "@/i18n/server";
 import { intlLocale } from "@/i18n/config";
-import { listSources, recentRuns } from "@/server/stores/data";
+import { listSources, recentRuns, snapshotRows } from "@/server/stores/data";
 import { removeSourceAction } from "@/server/actions/settings";
 import { gmailConfigured } from "@/server/services/gmail";
 import { priorityConfigured } from "@/server/services/priority";
 import { getConnection } from "@/server/stores/priority";
 import { AddData } from "@/components/add-data";
-import { DataChecklist } from "@/components/data-checklist";
+import { DomainIcon } from "@/components/domain-icon";
+import { Snapshot } from "@/components/snapshot";
 import { ActionButton } from "@/components/action-button";
 import { ModeSwitch } from "@/components/mode-switch";
 import { timeAgo } from "@/components/format";
@@ -26,7 +30,9 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
   const [{ org }, { locale, t }] = await Promise.all([requireContext(), getI18n()]);
   const ds = t.app.dataSources;
   const num = (n: number) => n.toLocaleString(intlLocale(locale));
-  const [sources, runs, connection] = await Promise.all([listSources(org.id), recentRuns(org.id), getConnection(org.id)]);
+  const [sources, runs, connection, totals] = await Promise.all([
+    listSources(org.id), recentRuns(org.id), getConnection(org.id), snapshotRows(org.id, org.dataMode),
+  ]);
   const hasReal = sources.some((s) => !s.isSimulated);
   const hasDemo = sources.some((s) => s.isSimulated);
   const sourceById = new Map(sources.map((s) => [s.id, s]));
@@ -55,11 +61,14 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
         />
       </section>
 
-      <section aria-labelledby="check-h" className="mb-10">
-        <h2 id="check-h" className="text-2xl font-semibold">{ds.checklistTitle}</h2>
-        <p className="mb-4 text-muted">{ds.checklistLine}</p>
-        <DataChecklist sources={sources} />
-      </section>
+      <div className="mb-10">
+        <Snapshot
+          items={buildSnapshot(totals, orgDomains(org.onboardingAnswers))}
+          currency={org.currency}
+          current={lastCompleteMonth(new Date())}
+          simulated={org.dataMode === "simulated"}
+        />
+      </div>
 
       <section aria-labelledby="src-h" className="mb-10">
         <h2 id="src-h" className="mb-4 text-2xl font-semibold">{ds.sourcesTitle}</h2>
@@ -70,6 +79,7 @@ export default async function DataSourcesPage({ searchParams }: { searchParams: 
             <ul className="divide-y divide-line">
               {sources.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                  <DomainIcon category={s.category} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-semibold">{t.app.categories[s.category].label}</h3>

@@ -1,4 +1,5 @@
 import "server-only";
+import type { SnapshotRow } from "@/domain/snapshot";
 import type { Category, DataMode, Datasets } from "@/domain/types";
 import { db } from "../db";
 
@@ -132,6 +133,26 @@ export async function deleteSource(orgId: string, sourceId: string) {
 export async function hasRealData(orgId: string): Promise<boolean> {
   const [r] = await db()`select 1 from data_sources where org_id = ${orgId} and not is_simulated limit 1`;
   return Boolean(r);
+}
+
+/**
+ * Totals for the snapshot of one data mode: revenue and ad spend by channel, expenses by category
+ * (each over the last 12 months that kind of data reaches) and stock value by category in its latest month.
+ */
+export async function snapshotRows(orgId: string, mode: DataMode): Promise<SnapshotRow[]> {
+  const sql = db();
+  const src = sql`select id from data_sources where org_id = ${orgId} and is_simulated = ${mode === "simulated"}`;
+  const part = (category: Category, label: string, value: ReturnType<typeof sql>, months: number) => sql`
+    select ${category}::text as category, ${sql(label)} as label, sum(${value})::float8 as value,
+      to_char(min(month), 'YYYY-MM') as first_month, to_char(max(month), 'YYYY-MM') as last_month
+    from ${sql(TABLE[category])} where org_id = ${orgId} and source_id in (${src})
+      and month > (select max(month) from ${sql(TABLE[category])} where org_id = ${orgId} and source_id in (${src})) - make_interval(months => ${months})
+    group by ${sql(label)}`;
+  return sql<SnapshotRow[]>`
+    ${part("sales", "channel", sql`gross_revenue - discounts - returns_amount`, 12)}
+    union all ${part("marketing", "channel", sql`spend`, 12)}
+    union all ${part("inventory", "category", sql`on_hand_units * unit_cost`, 1)}
+    union all ${part("finance", "category", sql`amount`, 12)}`;
 }
 
 /** Load facts for one data mode only: simulated and real data are never mixed. */

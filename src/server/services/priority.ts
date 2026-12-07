@@ -2,7 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { lastCompleteMonth } from "@/domain/results";
 import { buildFacts, priorityQueries, type PriorityRows, type Query } from "@/integrations/priority";
-import type { Org } from "../stores/org";
+import { addDomain, type Org } from "../stores/org";
 import { ensureSource, finishRun, replaceFacts, startRun } from "../stores/data";
 import { getConnection } from "../stores/priority";
 
@@ -120,6 +120,7 @@ export async function syncPriority(org: Org): Promise<PrioritySyncResult> {
       const n = await replaceFacts(org.id, run.sourceId, run.category, facts[run.category] as never[], { allMonths: true });
       await finishRun(org.id, run.runId, run.sourceId, { records: n });
       run.done = true;
+      if (n > 0) await addDomain(org.id, run.category);
       records += n;
     }
     console.info(JSON.stringify({

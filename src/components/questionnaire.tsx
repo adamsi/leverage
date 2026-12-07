@@ -1,12 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { BUSINESS_MODELS, CHANNELS, CONCERNS, INDUSTRIES, REVENUE_BANDS, START_OPTIONS, SYSTEMS, type OnboardingAnswers } from "@/domain/onboarding";
+import { BUSINESS_MODELS, CHANNELS, CONCERNS, INDUSTRIES, REVENUE_BANDS, START_OPTIONS, SYSTEMS, presetProfile, type OnboardingAnswers } from "@/domain/onboarding";
+import { CATEGORIES, type Category } from "@/domain/types";
 import { CURRENCIES } from "@/domain/money";
 import { useI18n } from "@/i18n/client";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { submitOnboarding } from "@/server/actions/onboarding";
 import { LogoMark } from "./brand";
+import { DomainIcon } from "./domain-icon";
 import { LanguageSwitch } from "./language-switch";
 import { callAction } from "./call-action";
 import { actionError } from "./format";
@@ -17,17 +19,18 @@ type Labels = Record<string, string>;
 type Step =
   | { key: "businessName"; kind: "text" }
   | { key: "industry" | "businessModel" | "revenueBand" | "concern"; kind: "single"; options: readonly string[]; labels: Labels; free?: boolean; optional?: boolean }
-  | { key: "channels" | "systems"; kind: "multi"; options: readonly string[]; labels: Labels }
+  | { key: "channels" | "systems" | "domains"; kind: "multi"; options: readonly string[]; labels: Labels; required?: boolean }
   | { key: "currency"; kind: "currency" }
   | { key: "start"; kind: "start" };
 
-const stepsFor = (t: Dictionary["onboarding"]): Step[] => [
+const stepsFor = (t: Dictionary["onboarding"], categories: Dictionary["app"]["categories"]): Step[] => [
   { key: "businessName", kind: "text" },
   { key: "industry", kind: "single", options: INDUSTRIES.map((i) => i.id), labels: t.industries, free: true },
   { key: "businessModel", kind: "single", options: BUSINESS_MODELS, labels: t.businessModels, free: true, optional: true },
   { key: "revenueBand", kind: "single", options: REVENUE_BANDS, labels: t.revenueBands, optional: true },
   { key: "channels", kind: "multi", options: CHANNELS, labels: t.channels },
   { key: "systems", kind: "multi", options: SYSTEMS, labels: t.systems },
+  { key: "domains", kind: "multi", options: CATEGORIES, labels: Object.fromEntries(CATEGORIES.map((c) => [c, categories[c].label])), required: true },
   { key: "concern", kind: "single", options: CONCERNS, labels: t.concerns, free: true, optional: true },
   { key: "currency", kind: "currency" },
   { key: "start", kind: "start" },
@@ -37,9 +40,9 @@ export function Questionnaire() {
   const router = useRouter();
   const { locale, t: dict } = useI18n();
   const t = dict.onboarding;
-  const STEPS = stepsFor(t);
+  const STEPS = stepsFor(t, dict.app.categories);
   const [i, setI] = useState(0);
-  const [a, setA] = useState<Answers>({ businessName: "", industry: "", businessModel: "", revenueBand: "", channels: [], systems: [], concern: "", currency: locale === "he" ? "ILS" : "USD", start: "" });
+  const [a, setA] = useState<Answers>({ businessName: "", industry: "", businessModel: "", revenueBand: "", channels: [], systems: [], domains: [...CATEGORIES], concern: "", currency: locale === "he" ? "ILS" : "USD", start: "" });
   const [free, setFree] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -54,8 +57,9 @@ export function Questionnaire() {
     step.kind === "text" ? a.businessName.trim().length > 0
     : step.kind === "single" ? Boolean(value(step.key)) || Boolean(free[step.key]?.trim())
     : step.kind === "start" ? Boolean(a.start)
+    : step.kind === "multi" && step.required ? (value(step.key) as string[]).length > 0
     : true;
-  const optional = step.kind === "multi" || (step.kind === "single" && step.optional);
+  const optional = (step.kind === "multi" && !step.required) || (step.kind === "single" && step.optional);
 
   const finish = () =>
     start(async () => {
@@ -122,13 +126,16 @@ export function Questionnaire() {
                           } else {
                             set(step.key, o);
                             setFree((f) => ({ ...f, [step.key]: "" }));
+                            // A services business keeps no stock, so that area starts unselected.
+                            if (step.key === "industry") set("domains", CATEGORIES.filter((c) => c !== "inventory" || presetProfile(o) !== "professional_services"));
                           }
                         }}
                         className={cx(
-                          "max-w-full rounded-2xl border-2 px-5 py-3.5 text-start text-lg font-medium transition",
+                          "flex max-w-full items-center gap-3 rounded-2xl border-2 px-5 py-3.5 text-start text-lg font-medium transition",
                           selected ? "border-brand bg-brand text-white shadow-[var(--shadow-lift)]" : "border-line bg-white hover:border-brand/50",
                         )}
                       >
+                        {step.key === "domains" && <DomainIcon category={o as Category} className={cx("h-8 w-8", selected ? "bg-white/20 text-white" : "bg-brand/10 text-brand")} />}
                         {step.labels[o]}
                       </button>
                     );
