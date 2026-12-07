@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "allow": ["mcp__Notion"]
+    "allow": ["mcp__Notion", "mcp__Notion__*"]
   }
 }
