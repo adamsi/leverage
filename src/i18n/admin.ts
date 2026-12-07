@@ -4,7 +4,7 @@ const en = {
   title: "Admin",
   sections: "Admin sections",
   groups: { product: "Product", resources: "Resources" },
-  nav: { overview: "Overview", businesses: "Businesses", users: "Users", activity: "Activity", examples: "Example businesses" },
+  nav: { overview: "Overview", businesses: "Businesses", users: "Users", activity: "Activity", requests: "Early access", examples: "Example businesses" },
   backToApp: "← Back to the app",
   backToAppShort: "← App",
   search: "Search",
@@ -69,6 +69,11 @@ const en = {
     admin: "admin",
     noBusiness: "Has not finished onboarding",
   },
+  requests: {
+    line: (n: number) => `${n} requests from the landing page, newest first.`,
+    empty: "No requests yet.",
+    cols: { when: "When", name: "Name", business: "Business", email: "Email", phone: "Phone", site: "Website" },
+  },
   activity: {
     line: "The latest 100 analysis runs, imports and nightly syncs, with the real error customers never see.",
     all: "All",
@@ -119,7 +124,7 @@ const he: typeof en = {
   title: "ניהול",
   sections: "אזורי הניהול",
   groups: { product: "המוצר", resources: "משאבים" },
-  nav: { overview: "מבט כללי", businesses: "עסקים", users: "משתמשים", activity: "פעילות", examples: "עסקים לדוגמה" },
+  nav: { overview: "מבט כללי", businesses: "עסקים", users: "משתמשים", activity: "פעילות", requests: "גישה מוקדמת", examples: "עסקים לדוגמה" },
   backToApp: "→ חזרה לאפליקציה",
   backToAppShort: "→ לאפליקציה",
   search: "חיפוש",
@@ -183,6 +188,11 @@ const he: typeof en = {
     cols: { email: "אימייל", business: "עסק", role: "תפקיד", joined: "הצטרף" },
     admin: "מנהל",
     noBusiness: "לא סיים את ההצטרפות",
+  },
+  requests: {
+    line: (n) => `${n} בקשות מדף הנחיתה, מהחדשה לישנה.`,
+    empty: "עדיין אין בקשות.",
+    cols: { when: "מתי", name: "שם", business: "עסק", email: "אימייל", phone: "טלפון", site: "אתר" },
   },
   activity: {
     line: "100 הניתוחים, הייבואים והסנכרונים הליליים האחרונים, עם השגיאה האמיתית שהלקוח לא רואה.",

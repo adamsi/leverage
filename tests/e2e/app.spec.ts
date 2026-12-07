@@ -5,7 +5,7 @@ import { ADMIN_EMAIL, USER_FILE } from "./global-setup";
 
 /**
  * One journey through the whole MVP with a real Clerk user, in order:
- * landing → sign in → onboarding → dashboard → opportunities → detail → accept/implement/outcomes →
+ * landing (/join) → sign in → onboarding → dashboard → opportunities → detail → accept/implement/outcomes →
  * results → reject/reopen → data sources (CSV upload) → settings profile switch → mobile.
  * The journey runs in English (stable selectors); Hebrew is the default, checked separately, and a
  * final pass captures every page in Hebrew. Screenshots: docs/screenshots (Hebrew), docs/screenshots/en.
@@ -36,7 +36,7 @@ const shot = async (name: string, fullPage = true) => {
 test("Hebrew is the default and the toggle switches to English", async ({ browser }) => {
   const ctx = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
-  await p.goto("/");
+  await p.goto("/join");
   await expect(p.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(p.locator("html")).toHaveAttribute("lang", "he");
   await expect(p.getByRole("heading", { level: 1 })).toContainText(/[\u0590-\u05FF]/);
@@ -51,8 +51,10 @@ test("Hebrew is the default and the toggle switches to English", async ({ browse
 
 test("landing page", async () => {
   await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in/); // signed out, the front door is the sign-in card
+  await page.goto("/join");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator('a[href="/sign-up"]').first()).toBeVisible();
+  await expect(page.locator('a[href="#access"]').first()).toBeVisible();
   await page.waitForTimeout(1500); // let counters and reveals settle
   await shot("landing", false);
 });

@@ -146,3 +146,19 @@ export async function adminActivity(onlyFailed = false): Promise<AdminActivity[]
     where ${onlyFailed ? sql`status = 'failed'` : sql`true`}
     order by started_at desc limit 100`;
 }
+
+export interface AdminRequest {
+  id: string;
+  email: string;
+  name: string;
+  company: string;
+  website: string | null;
+  phone: string | null;
+  locale: string;
+  createdAt: Date;
+}
+
+/** Early-access requests from the landing page, newest first. */
+export async function adminRequests(): Promise<AdminRequest[]> {
+  return db()<AdminRequest[]>`select * from access_requests order by created_at desc limit 500`;
+}

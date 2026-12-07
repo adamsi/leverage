@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { runAnalysis } from "@/server/services/analysis";
 import { syncSimulated } from "@/server/services/sources";
-import { adminActivity, adminBusinesses, adminDaily, adminOverview, adminUsers } from "@/server/stores/admin";
+import { saveAccessRequest } from "@/server/stores/access";
+import { adminActivity, adminBusinesses, adminDaily, adminOverview, adminRequests, adminUsers } from "@/server/stores/admin";
 import { failAnalysis, startAnalysis } from "@/server/stores/analysis";
 import { makeOrg, setupTestDb } from "./helpers";
 
@@ -44,5 +45,15 @@ describe("admin panel queries", () => {
     const daily = await adminDaily();
     expect(daily).toHaveLength(14);
     expect(daily.at(-1)).toMatchObject({ businesses: 2, analyses: 2 });
+  });
+
+  it("lists early-access requests, one per email", async () => {
+    const r = { email: "dana@shop.example", name: "Dana", company: "Shop", website: null, phone: null, locale: "he" };
+    await saveAccessRequest(r);
+    await saveAccessRequest({ ...r, company: "Shop Ltd", phone: "050-0000000" });
+    await saveAccessRequest({ ...r, email: "omer@other.example" });
+    const rows = await adminRequests();
+    expect(rows).toHaveLength(2);
+    expect(rows.find((x) => x.email === r.email)).toMatchObject({ company: "Shop Ltd", phone: "050-0000000" });
   });
 });

@@ -11,6 +11,7 @@ const SECTIONS = [
   { group: "product", href: "/admin/businesses", key: "businesses" },
   { group: "product", href: "/admin/users", key: "users" },
   { group: "product", href: "/admin/activity", key: "activity" },
+  { group: "product", href: "/admin/requests", key: "requests" },
   { group: "resources", href: "/admin/examples", key: "examples" },
 ] as const;
 

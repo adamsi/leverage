@@ -26,7 +26,7 @@ export function ProductPreview({ t }: { t: Dictionary["landing"] }) {
     { label: p.margin, value: 6.1, suffix: "%", decimals: 1 },
   ];
   return (
-    <div className="rounded-[1.75rem] border border-white/15 bg-white/10 p-2 shadow-[0_40px_120px_-30px_rgb(10_108_244_/_0.6)] backdrop-blur-xl sm:p-3">
+    <div className="rounded-[1.75rem] border border-line bg-surface p-2 shadow-[0_40px_100px_-40px_rgb(20_80_230_/_0.45)] sm:p-3">
       <div className="rounded-[1.35rem] bg-card p-4 text-ink sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

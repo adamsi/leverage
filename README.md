@@ -16,7 +16,8 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots) (Hebrew) and [`d
 
 | Page | What it does |
 |---|---|
-| `/` | Landing page |
+| `/` | Goes to the dashboard when signed in, otherwise to sign-in |
+| `/join` | Landing page with the early-access request form |
 | `/onboarding` | Short questionnaire (presets + free text) that sets up the business profile and how to start: demo data, file upload or Gmail |
 | `/dashboard` | Revenue, operating profit, margin, money you could recover, profit bridge, 12-month trend, top opportunities; prints cleanly or saves as a PDF |
 | `/opportunities` | All opportunities (money, growth, customers, operations) with filters and a CSV download; each opens to the main message and action, with calculations, assumptions and limitations under "More details" |

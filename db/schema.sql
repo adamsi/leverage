@@ -250,6 +250,18 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS chat_messages_owner_idx ON chat_messages(org_id, user_id, created_at DESC);
 
+-- Early-access requests from the landing page (/join). Not tied to a business; one row per email.
+CREATE TABLE IF NOT EXISTS access_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL UNIQUE,
+  name text NOT NULL,
+  company text NOT NULL,
+  website text,
+  phone text,
+  locale text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Second barrier: with row-level security on and no policies, only the app's own database role
 -- (the table owner) can read these tables. Public API roles (e.g. Supabase anon) see nothing.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -270,3 +282,4 @@ ALTER TABLE outcomes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE narrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE access_requests ENABLE ROW LEVEL SECURITY;
