@@ -1,15 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 
 /** The ad, playing silently in a loop like part of the page, with one button to turn the sound on or off. */
 export function AdVideo() {
   const v = useI18n().t.landing.video;
   const [muted, setMuted] = useState(true);
+  const ref = useRef<HTMLVideoElement>(null);
+
+  // Phones that are saving battery refuse to start a video by themselves and show their own play button.
+  // That button is hidden (globals.css), and the video starts at the visitor's first touch instead.
+  useEffect(() => {
+    const play = () => void ref.current?.play().catch(() => {});
+    play();
+    document.addEventListener("pointerdown", play, { once: true });
+    return () => document.removeEventListener("pointerdown", play);
+  }, []);
   return (
     <div className="relative overflow-hidden rounded-[1.75rem] border border-line bg-ink shadow-[0_40px_100px_-40px_rgb(20_80_230_/_0.45)]">
-      <video autoPlay loop muted={muted} playsInline poster="/landing/ad-poster.jpg" aria-label={v.label} className="block aspect-video w-full">
+      <video ref={ref} autoPlay loop muted={muted} playsInline poster="/landing/ad-poster.jpg" aria-label={v.label} className="lv-video block aspect-video w-full">
         <source src="/landing/ad-en.mp4" type="video/mp4" />
       </video>
       <button
