@@ -25,6 +25,7 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
   const [v, setV] = useState({ serviceUrl: "", username: "", password: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [copied, setCopied] = useState(false);
 
   if (!configured)
     return (
@@ -81,6 +82,21 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
       }}
     >
       <p className="text-ink-soft">{p.line}</p>
+      <MoreDetails label={p.guideTitle}>
+        <ol className="list-decimal space-y-1.5 ps-5">
+          {p.guideSteps.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+        <p className="mt-3">{p.guideNeeds}</p>
+        <p className="mt-4 font-semibold text-ink">{p.adminMessageTitle}</p>
+        <p className="mt-1 whitespace-pre-line rounded-xl bg-surface p-3 [overflow-wrap:anywhere]">{p.adminMessage}</p>
+        <div className="mt-2 flex items-center gap-3">
+          {/* If the browser refuses, the message above can still be selected and copied by hand. */}
+          <Button type="button" variant="secondary" onClick={() => navigator.clipboard.writeText(p.adminMessage).then(() => setCopied(true), () => {})}>
+            {p.copyMessage}
+          </Button>
+          {copied && <span role="status" className="text-good">{p.copied}</span>}
+        </div>
+      </MoreDetails>
       <label className="block">
         <span className="mb-1 block font-medium">{p.url}</span>
         <input required type="url" dir="ltr" value={v.serviceUrl} onChange={(e) => setV({ ...v, serviceUrl: e.target.value })} maxLength={300} className={INPUT} />
@@ -99,8 +115,7 @@ export function PriorityPanel({ configured, connectedTo }: PriorityState) {
       {msg && <p role="alert" className="text-bad">{msg.text}</p>}
       <p className="text-sm text-muted">{p.privacyLine}</p>
       <MoreDetails label={t.app.moreDetails}>
-        <p>{p.helpConnect}</p>
-        <p className="mt-2">{p.helpData}</p>
+        <p>{p.helpData}</p>
       </MoreDetails>
     </form>
   );
