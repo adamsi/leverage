@@ -10,8 +10,8 @@ const en = {
     cta: "Get early access",
     secondary: "See how it works",
     note: "Two weeks free for selected companies.",
-    video: "A short video about Leverage",
   },
+  video: { label: "A short video about Leverage", unmute: "Turn sound on", mute: "Turn sound off" },
   how: {
     title: "How it works",
     steps: [
@@ -65,8 +65,8 @@ const he: typeof en = {
     cta: "לגישה מוקדמת",
     secondary: "איך זה עובד",
     note: "שבועיים בחינם לחברות נבחרות.",
-    video: "סרטון קצר על Leverage",
   },
+  video: { label: "סרטון קצר על Leverage", unmute: "להפעיל קול", mute: "להשתיק" },
   how: {
     title: "איך זה עובד",
     steps: [

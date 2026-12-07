@@ -1,5 +1,6 @@
 import { Logo, LogoMark } from "@/components/brand";
 import { AccessForm } from "@/components/landing/access-form";
+import { AdVideo } from "@/components/landing/ad-video";
 import { RevealObserver } from "@/components/landing/reveal";
 import { Silos } from "@/components/landing/silos";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -75,16 +76,7 @@ export default async function JoinPage() {
           </div>
 
           <div className={`${wrap} lv-rise mt-14 sm:mt-20 [animation-delay:400ms]`}>
-            <video
-              controls
-              playsInline
-              preload="none"
-              poster="/landing/ad-poster.jpg"
-              aria-label={t.hero.video}
-              className="aspect-video w-full rounded-[1.75rem] border border-line bg-ink shadow-[0_40px_100px_-40px_rgb(20_80_230_/_0.45)]"
-            >
-              <source src="/landing/ad-en.mp4" type="video/mp4" />
-            </video>
+            <AdVideo />
           </div>
 
         </section>
