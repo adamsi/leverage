@@ -58,6 +58,7 @@ Postgres via `postgres` (porsager), raw SQL, camelCase transform, `prepare:false
 - Security headers for every response are set in `next.config.ts`. Pages that run analysis set `maxDuration = 60`.
 - `requireUser`/`requireContext` are cached per request with React `cache`.
 - Every client call to a Server Action goes through `callAction` (`components/call-action.ts`): it never throws, retries a dropped connection twice, and returns a normal failed result (`network` or `unexpected`) that the form shows. Answers from the server are never retried. A page left open across a deploy gets `stale_page` ("the app was updated, reload"). Use it for every new submit.
+- Confirmations use `ActionButton`'s `confirm` text, shown in the app's own dialog (a native `<dialog>`), never `window.confirm`. Sign-in and sign-up show `AuthCard`'s loader while Clerk starts and again after signing in, until the next page arrives.
 - Error screens: `(app)/error.tsx` for the signed-in shell, `app/error.tsx` for every other page, `app/global-error.tsx` if the root layout itself fails.
 - Printing: anything that should not print gets the `no-print` class.
 

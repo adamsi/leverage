@@ -38,6 +38,7 @@ const en = {
   },
   backArrow: "←",
   moreDetails: "More details",
+  cancel: "Cancel",
   nav: {
     main: "Main",
     menu: "Menu",
@@ -468,6 +469,7 @@ const he: typeof en = {
   },
   backArrow: "→",
   moreDetails: "פרטים נוספים",
+  cancel: "ביטול",
   nav: {
     main: "ניווט ראשי",
     menu: "תפריט",
