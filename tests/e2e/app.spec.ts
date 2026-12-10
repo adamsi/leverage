@@ -36,16 +36,27 @@ const shot = async (name: string, fullPage = true) => {
 test("Hebrew is the default and the toggle switches to English", async ({ browser }) => {
   const ctx = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
-  await p.goto("/join");
+  await p.goto("/sign-in");
   await expect(p.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(p.locator("html")).toHaveAttribute("lang", "he");
-  await expect(p.getByRole("heading", { level: 1 })).toContainText(/[\u0590-\u05FF]/);
-  await p.waitForTimeout(1500);
-  await p.screenshot({ path: `${SHOTS}/landing.png` });
   await p.getByRole("button", { name: "שפה: עברית" }).first().click();
   await p.getByRole("menuitemradio", { name: "English" }).click();
   await expect(p.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(p.locator("html")).toHaveAttribute("lang", "en");
+  await ctx.close();
+});
+
+test("the landing page is always in English, with no language switch", async ({ browser }) => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });
+  await ctx.addCookies([{ name: "lang", value: "he", url: test.info().project.use.baseURL ?? "http://localhost:3000" }]);
+  const p = await ctx.newPage();
+  await p.goto("/join");
+  await expect(p.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(p.locator("html")).toHaveAttribute("lang", "en");
+  await expect(p.getByRole("heading", { level: 1 })).not.toContainText(/[\u0590-\u05FF]/);
+  await expect(p.getByRole("button", { name: /^(שפה|Language):/ })).toHaveCount(0);
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: `${SHOTS}/landing.png` });
   await ctx.close();
 });
 

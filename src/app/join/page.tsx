@@ -3,7 +3,6 @@ import { AccessForm } from "@/components/landing/access-form";
 import { AdVideo } from "@/components/landing/ad-video";
 import { RevealObserver } from "@/components/landing/reveal";
 import { Silos } from "@/components/landing/silos";
-import { LanguageSwitch } from "@/components/language-switch";
 import { getI18n } from "@/i18n/server";
 
 const EMAIL = "leverage.solutions26@gmail.com";
@@ -35,7 +34,6 @@ export default async function JoinPage() {
             <Logo className="hidden h-7 w-auto sm:block" />
           </a>
           <div className="flex items-center gap-3 sm:gap-5">
-            <LanguageSwitch className="whitespace-nowrap" />
             <a
               href="#access"
               className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-[0.95rem] font-semibold whitespace-nowrap text-white transition hover:bg-brand-deep sm:px-5"
