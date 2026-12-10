@@ -6,7 +6,10 @@ import { createHash } from "node:crypto";
  * To add someone: printf '%s' 'name@example.com' | sha256sum
  * or, without a code change, list plain emails (comma-separated) in the ADMIN_EMAILS setting.
  */
-const ADMIN_EMAIL_HASHES = new Set(["d96af79a50e751b2c7ee9063ab296de3c96109e62b237054c3dc572a1309b12a"]);
+const ADMIN_EMAIL_HASHES = new Set([
+  "d96af79a50e751b2c7ee9063ab296de3c96109e62b237054c3dc572a1309b12a",
+  "c1083917d2de77325e4ddf22bc9459f1b689a0eedff5afc5c80a4e1bce170d8d",
+]);
 
 export function isAdminEmail(email: string | null | undefined): boolean {
   const e = email?.trim().toLowerCase();
